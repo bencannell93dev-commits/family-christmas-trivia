@@ -1,0 +1,29 @@
+{
+ "about": "Question bank for Family Trivia, one file per topic. Each question: q = the question, a = the right answer, wrong = three wrong answers, age = how hard it is (3-17: the youngest age at which most children could answer it, multiple choice; 18: most adults know it; 19: hard for adults; 20: very hard, quiz-night level; 21: expert, keen quiz players; 22: specialist, enthusiasts of the subject), fact = optional extra line shown afterwards, pic = optional picture (e:emoji plain, s:emoji shadow, z:emoji close-up, f:flag code), tags = subjects. Changing a question's wording or pic resets its play history. Run npm run check after editing.",
+ "topics": [
+  {
+   "name": "World & Places",
+   "file": "world.json"
+  },
+  {
+   "name": "TV, Film & Music",
+   "file": "tv-film-music.json"
+  },
+  {
+   "name": "History",
+   "file": "history.json"
+  },
+  {
+   "name": "Stories & Art",
+   "file": "stories-art.json"
+  },
+  {
+   "name": "Animals & Science",
+   "file": "animals-science.json"
+  },
+  {
+   "name": "Sport & Games",
+   "file": "sport-games.json"
+  }
+ ]
+}

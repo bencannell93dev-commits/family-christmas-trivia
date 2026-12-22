@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Family Christmas Trivia</title>
+<meta name="claude:search" content="A family trivia board game in the style of Trivial Pursuit, played on one phone, tablet or big screen, solo or in teams. Each question goes to one player and is pitched at their own difficulty level, from toddler to hard adult. Choose a simple circle track or a Trivial Pursuit style wheel, a Christmas or classic look, and multiple choice or open answers. Questions don't repeat until those near each player's level are used up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbfd,#0f2a1f);--ink:light-dark(#1c1a1a,#f3f1ec);--mut:light-dark(#625c58,#b3bdb6);--card:light-dark(#fff,#173828);--line:light-dark(#dcd8d2,#2e5240);--red:#b3202a;--pine:#14532d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,-apple-system,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--hdr,var(--red));color:#fff;padding:18px 16px 16px;text-align:center}
+header h1{margin:0;font-size:clamp(28px,7vw,40px);line-height:1.05;font-weight:700}
+header p{margin:6px 0 0;opacity:.9;font-size:15px}
+main{max-width:600px;margin:0 auto;padding:14px 12px 48px}
+.pc{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center}
+.tok{width:30px;height:30px;border-radius:50%;flex:none;color:#fff;display:grid;place-items:center;font-weight:700;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.nm{flex:1;font-size:18px;padding:9px 11px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.x{background:none;border:0;color:var(--mut);font-size:22px;width:44px;height:44px;cursor:pointer}
+.lab{font-size:14px;color:var(--mut);margin:10px 0 5px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.seg button,.chip{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 4px;cursor:pointer;font-size:14px;line-height:1.2;min-height:44px}
+.seg button.on{background:var(--pine);border-color:var(--pine);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:8px 12px;border-radius:999px}
+.fams{display:flex;flex-wrap:wrap;gap:6px}.chip small{color:var(--mut)}
+.nm.wide{width:100%;box-sizing:border-box}
+.lvrow{margin-top:10px}.lvr{flex:1;accent-color:var(--pine);min-height:44px}.step{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;width:44px;height:44px;font-size:22px;cursor:pointer}
+.lvscale{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);padding:0 52px}
+.nudge{margin-top:14px;font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}.nudge button{background:none;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:4px 12px;cursor:pointer;font-size:13px;min-height:32px}.pc.team{border-left-width:8px;transition:background .12s,box-shadow .12s}
+.pc.team.dropon{background:var(--bg);box-shadow:0 0 0 3px var(--pine) inset}
+[data-mv]{touch-action:none;user-select:none;-webkit-user-select:none}
+.chip.dragging{opacity:.3}
+.chip.ghost{position:fixed;z-index:50;pointer-events:none;margin:0;box-shadow:0 8px 20px rgba(0,0,0,.35);transform:scale(1.08)}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.btn{border:0;border-radius:14px;padding:15px 18px;font-weight:700;background:var(--pine);color:#fff;cursor:pointer;width:100%;margin-top:10px;font-size:18px}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.btn:focus-visible,.opt:focus-visible,.chip:focus-visible,.seg button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.note{color:var(--mut);font-size:14px}
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}.seg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.who{margin-top:8px;border-radius:12px;padding:9px 14px;font-weight:700;background:var(--card);border:2px solid var(--line)}.who.k7{background:#bfe3ff;border-color:#3d8fd1;color:#062b4a;font-size:20px}.who.kid{background:#ffd54a;border-color:#e0b000;color:#3a2a00;font-size:20px}
+</style>
+<header><h1 id="ttl">Family Christmas Trivia</h1><p>Play in teams, with questions for every age</p></header>
+<main>
+<div id="setup"></div>
+<style>
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px}
+.sp{background:var(--card);border:3px solid var(--line);border-radius:16px;padding:8px 10px;display:flex;gap:10px;align-items:center;transition:transform .2s,box-shadow .2s}
+.sp.now{transform:scale(1.03);box-shadow:0 4px 16px #0003}
+.mas{font-size:30px;line-height:1;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;border:3px solid #fff;box-shadow:0 1px 4px #0003}
+.sp b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp small{display:block;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gifts{display:flex;gap:3px;margin-top:4px;align-items:center;flex-wrap:wrap}
+.gift{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;border:2px dashed var(--line);opacity:.5}
+.gift.got{border:2px solid #fff;opacity:1;box-shadow:0 1px 3px #0004}
+.gifts em{font-style:normal;font-size:13px;color:var(--mut);margin-left:3px}
+.board{width:100%;height:auto;display:block}
+body[data-style=classic]{--hdr:#23395d}
+.pie{width:30px;height:30px;flex:none}
+.answer{font-size:26px;font-weight:700;background:#2e9e5722;border:2px solid #2e9e57;border-radius:14px;padding:14px 16px;margin:8px 0}
+.judge{display:grid;grid-template-columns:1fr 1fr;gap:10px}.judge .btn{margin-top:0}.btn.no{background:#b3202a}
+.tg{cursor:pointer}
+.seg.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.who-pick{display:flex;flex-wrap:wrap;gap:6px}.who-pick button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 14px;cursor:pointer;font-weight:600;min-height:44px}
+.big-cats .cat{min-height:84px;font-size:20px}
+@media(min-width:960px){#game.cardmode{display:block!important;max-width:760px;margin:0 auto}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;justify-content:center;font-size:14px;color:var(--mut)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-style:normal;font-size:13px}
+.arrow{animation:pulse .7s ease-in-out infinite alternate}
+.dest{animation:pulse .6s ease-in-out infinite alternate}
+.steps{display:flex;gap:6px;margin:4px 0 10px}
+.steps span{flex:1;text-align:center;padding:8px 4px;border-radius:12px;background:var(--card);border:2px solid var(--line);color:var(--mut);font-weight:600;font-size:15px}
+.steps span.on{background:var(--red);border-color:var(--red);color:#fff}
+.turn{display:flex;align-items:center;gap:12px;font-size:26px;font-weight:700;margin:4px 0 6px;line-height:1.15}
+.flash{background:#ffd54a;color:#3a2a00;border-radius:12px;padding:8px 14px;font-weight:700;font-size:19px;margin:6px 0;text-align:center}
+.dice{width:124px;height:124px;margin:14px auto 6px;background:#fff;border-radius:24px;box-shadow:0 6px 0 #c9c3ba,0 10px 20px #0003;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:18px;gap:6px;border:0;cursor:pointer}
+.dice[disabled]{cursor:default}
+.dice i{border-radius:50%}
+.dice i.d{background:#b3202a}
+.dice.spin{animation:spin .65s ease-out}
+.dice.go{animation:bob 1.2s ease-in-out infinite}
+@keyframes spin{from{transform:rotate(0) scale(.9)}to{transform:rotate(720deg) scale(1)}}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.tap{text-align:center;color:var(--mut);font-size:19px;margin:4px 0}
+.hd{color:#fff;border-radius:12px;padding:10px 14px;font-weight:700;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:18px}
+.q{font-size:23px;font-weight:600;margin:12px 0;line-height:1.3}
+.opt{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:9px;cursor:pointer;font-size:19px}
+.big .opt{font-size:25px;padding:16px}
+.opt.ok{border-color:#2e9e57;background:#2e9e5730}
+.opt.no{border-color:#d63636;background:#d6363626;opacity:.7}
+.res{font-size:30px;font-weight:700;text-align:center;margin:8px 0 4px}
+.res.ok{color:#1f8a4c}.res.no{color:#c62828}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;color:var(--mut)}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:8px}
+.cat{border:0;border-radius:12px;padding:14px 10px;color:#fff;font-weight:700;cursor:pointer;min-height:56px;font-size:17px}
+.link{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;margin-top:10px;width:100%;min-height:44px}
+.rules{color:var(--mut);font-size:15px;margin-top:14px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 14px}
+.rules summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:30px}
+.rules li{margin:5px 0}
+.pic{height:clamp(170px,30vh,300px);display:grid;place-items:center;overflow:hidden;border-radius:16px;background:#f3f1ec;border:2px solid var(--line);margin-top:12px}
+.pic span{font-size:clamp(120px,22vh,220px);line-height:1;transition:font-size .5s,filter .5s}
+.pic.s span{filter:brightness(0)}
+.pic.z span{font-size:clamp(520px,90vh,950px)}
+.pic .flag{height:75%;width:auto;max-width:90%;box-shadow:0 2px 10px #0003;border-radius:3px}
+.win{text-align:center;font-size:90px;line-height:1.1;animation:bob 1.2s ease-in-out infinite}
+.tokpulse{animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{from{opacity:.25}to{opacity:.9}}
+@media(min-width:960px){
+ main{max-width:1360px;padding:18px 24px 40px}
+ #setup{max-width:680px;margin:0 auto}
+ #game:not([hidden]){display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0 32px;align-items:start}
+ #score{grid-column:1/-1}
+ #svgwrap{grid-column:1;grid-row:2/span 6}
+ #svgwrap .board{max-height:calc(100vh - 230px);width:auto;max-width:100%;margin:0 auto}
+ #panel,#lvpanel,.rules,.link{grid-column:2}
+ .q{font-size:32px}.opt{font-size:24px;padding:16px 18px}.big .opt{font-size:32px}
+ .turn{font-size:32px}.hd{font-size:21px}.sp b{font-size:19px}.btn{font-size:22px}.dice{width:150px;height:150px}
+}
+</style>
+<div id="game" hidden>
+  <div class="score" id="score"></div>
+  <div id="svgwrap"></div>
+  <div id="panel"></div>
+  <div id="lvpanel" hidden></div>
+  <details class="rules" id="rules"></details>
+  <button class="link" id="adj">Adjust players' levels</button>
+  <button class="link" id="fs">⛶ Full screen (for a TV or laptop)</button>
+  <button class="link" id="back">Change players or start a new game</button>
+</div>
+</main>
+<script>
+{
+// ---------- question banks (correct answer always first; options are shuffled when shown) ----------
+const C=[{n:'World & Places',c:'#2f6fd6'},{n:'TV, Film & Music',c:'#d6368f'},{n:'History',c:'#c98f00'},{n:'Stories & Art',c:'#8a5a2b'},{n:'Animals & Science',c:'#2e9e57'},{n:'Sport & Games',c:'#e8691f'}];
+// Questions live in questions/ beside this page, one file per topic (listed in questions/index.json), so new
+// ones can be added without touching the game. Each has an age: 3–17 by the youngest age most children could
+// answer it, 18 for adults, 19–20 for hard adult questions. Q[topic] holds [q, [right, ...wrong], fact, pic, tags, age].
+let Q=C.map(()=>[]);
+async function loadQ(){const get=async f=>{const r=await fetch('questions/'+f,{cache:'no-store'});if(!r.ok)throw new Error(f+' '+r.status);return r.json()};
+  const ix=await get('index.json'),files=await Promise.all(ix.topics.map(t=>get(t.file)));
+  Q=C.map(c=>{const i=ix.topics.findIndex(t=>t.name===c.n);return i<0?[]:(files[i].questions||[]).filter(o=>o&&o.q&&o.a&&Array.isArray(o.wrong)&&typeof o.age==='number')
+    .map(o=>[o.q,[o.a,...o.wrong],o.fact||'',o.pic||'',Array.isArray(o.tags)?o.tags:[],o.age])})}
+const FL=(w,body)=>'<svg viewBox="0 0 '+w+' 200" class="flag" role="img" aria-label="Flag">'+body+'</svg>';
+const V3=(a,b,c)=>FL(300,'<rect width="100" height="200" fill="'+a+'"/><rect x="100" width="100" height="200" fill="'+b+'"/><rect x="200" width="100" height="200" fill="'+c+'"/>');
+const H3=(a,b,c)=>FL(300,'<rect width="300" height="67" fill="'+a+'"/><rect y="66" width="300" height="68" fill="'+b+'"/><rect y="133" width="300" height="67" fill="'+c+'"/>');
+const FLAG={fr:V3('#0055A4','#fff','#EF4135'),it:V3('#009246','#fff','#CE2B37'),ie:V3('#169B62','#fff','#FF883E'),
+ de:H3('#000','#DD0000','#FFCE00'),nl:H3('#AE1C28','#fff','#21468B'),
+ jp:FL(300,'<rect width="300" height="200" fill="#fff"/><circle cx="150" cy="100" r="60" fill="#BC002D"/>'),
+ sc:FL(300,'<rect width="300" height="200" fill="#005EB8"/><path d="M0 0L300 200M300 0L0 200" stroke="#fff" stroke-width="36"/>'),
+ se:FL(320,'<rect width="320" height="200" fill="#006AA7"/><rect x="100" width="40" height="200" fill="#FECC00"/><rect y="80" width="320" height="40" fill="#FECC00"/>'),
+ jm:FL(400,'<rect width="400" height="200" fill="#009B3A"/><path d="M0 0L200 100L0 200ZM400 0L200 100L400 200Z" fill="#000"/><path d="M0 0L400 200M400 0L0 200" stroke="#FED100" stroke-width="30"/>'),
+ pl:FL(320,'<rect width="320" height="100" fill="#fff"/><rect y="100" width="320" height="100" fill="#DC143C"/>')};
+// ---------- helpers ----------
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TOK=['#7c3aed','#0e9f9f','#e11d74','#334155','#b45309','#2563eb'];
+const rnd=n=>Math.floor(Math.random()*n);
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+const plain=t=>t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{20E3}\u{200D}]/gu,'').trim(); // answer without emoji
+
+// ---------- settings ----------
+const DEF={layout:'circle',style:'xmas',kidQ:'mc',bigQ:'mc',adultQ:'mc',goal:3,ramp:0};
+const AGE=[{n:'🧸 Little one (3–4)'},{n:'Grown-up'},{n:'🎒 Kid (5–8)'}];
+const X=()=>S.cfg.style==='xmas';
+const PRZ=()=>X()?'present':'wedge';
+const CI=['🌍','🎬','🏰','📚','🐾','⚽'];
+const WHEEL=()=>S.cfg.layout==='wheel';
+const CARDS=()=>S.cfg.layout==='cards';
+
+// ---------- play history: a shared record of when each question was last asked ----------
+// Questions near the player's level come first, never-asked before asked-longest-ago. The record is kept with the game (db),
+// so every device sees it; this device keeps a copy too, in case the shared record can't be reached.
+const qk=q=>q[0]+(q[3]?' '+q[3]:'');
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.codePointAt(0),16777619);return h>>>0};
+const LVN=['little','grownup','kids'],PLAY_KEY='family-trivia-played',RESET_KEY='family-trivia-reset';
+const qid=q=>'q'+hash(qk(q)).toString(36);
+let LOCAL={},SHARED={},COUNT={},RESET=0,DB=null,SYNC='local';
+try{LOCAL=JSON.parse(localStorage.getItem(PLAY_KEY)||'{}')||{};RESET=+localStorage.getItem(RESET_KEY)||0}catch(e){}
+try{JSON.parse(localStorage.getItem('family-trivia-seen')||'[]').forEach(k=>{const id='q'+hash(k).toString(36);if(!LOCAL[id])LOCAL[id]=RESET+1})}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(PLAY_KEY,JSON.stringify(LOCAL));localStorage.setItem(RESET_KEY,String(RESET))}catch(e){}};
+const lastAsked=q=>{const id=qid(q),t=Math.max(SHARED[id]||0,LOCAL[id]||0);return t>RESET?t:0};
+// Outside Claude, scripts/server.py keeps the shared history; it offers the same small db interface.
+// Served as plain files (GitHub Pages and the like) there is no API: a 404 means the history simply lives in this browser.
+async function httpDB(){const r=await fetch('api/history',{cache:'no-store'});if(!r.ok)throw Object.assign(new Error('history '+r.status),{noServer:r.status===404});const j=await r.json();
+  const put=(p,v)=>fetch('api/'+p,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)}).then(r=>{if(!r.ok)throw new Error(p+' '+r.status)});
+  return{http:true,collection:()=>({get:async()=>({docs:Object.entries(j.played||{}).map(([id,v])=>({id,data:()=>v}))})}),
+    doc:p=>({get:async()=>p==='meta/reset'?{exists:!!j.reset,data:()=>j.reset}:{exists:false,data:()=>null},set:v=>put(p,v)})}}
+async function loadPlayed(){try{
+  DB=window.claude&&window.claude.use?await Promise.race([window.claude.use('db'),new Promise(r=>setTimeout(()=>r(null),10000))]):await httpDB();if(!DB)return;
+  const[s,r]=await Promise.all([DB.collection('played').get(),DB.doc('meta/reset').get()]);
+  s.docs.forEach(d=>{const v=d.data()||{};SHARED[d.id]=Date.parse(v.last)||0;COUNT[d.id]=+v.n||0});
+  if(r.exists)RESET=Math.max(RESET,Date.parse((r.data()||{}).at)||0);SYNC='shared'}catch(e){SYNC=e&&e.noServer?'device':'local'}}
+function markPlayed(q,cat){const id=qid(q),now=Date.now();LOCAL[id]=now;saveLocal();SHARED[id]=now;COUNT[id]=(COUNT[id]||0)+1;
+  if(DB)DB.doc('played/'+id).set({q:q[0],pic:q[3]||'',age:q[5],topic:C[cat].n,tags:q[4]||[],last:new Date(now).toISOString(),n:COUNT[id]}).catch(()=>{})}
+// Pick a question on the topic for a player at level t. Each age is weighted by how close it is to t (a bell
+// curve: a year away is about half as likely, two years away rare), shared between the questions of that age so a
+// well-stocked age isn't picked more often; each question's share is then scaled by how fresh it is: never asked 1,
+// asked before 0.001–0.03 (longest ago highest). So a 4½ gets a mix of 4s and 5s with the odd 3 or 6, and when the
+// fresh questions near their level run out it repeats old ones near their level rather than jumping years away.
+function nextQ(t,cat){const qs=Q[cat],when=qs.map(lastAsked),asked=when.filter(Boolean),lo=Math.min(...asked),hi=Math.max(...asked),n={};
+  qs.forEach(q=>n[q[5]]=(n[q[5]]||0)+1);
+  let tot=0;const w=qs.map((q,i)=>{const d=q[5]-t,x=Math.exp(-d*d/1.28)/n[q[5]]*(when[i]?0.001+0.03*(hi>lo?(hi-when[i])/(hi-lo):1):1);tot+=x;return x});
+  let r=Math.random()*tot,i=0;for(;i<qs.length-1;i++){r-=w[i];if(r<=0)break}
+  markPlayed(qs[i],cat);return qs[i]}
+async function resetPlayed(){RESET=Date.now();LOCAL={};saveLocal();if(DB)try{await DB.doc('meta/reset').set({at:new Date(RESET).toISOString()})}catch(e){}}
+const allQ=()=>Q.flat(),leftIn=()=>allQ().filter(q=>!lastAsked(q)).length;
+
+// ---------- saved family ----------
+// The family: each person's name and level (how hard their questions are). Kept by scripts/server.py
+// (data/family.json) when it is reachable, with a copy in this browser. Also remembers the last line-up.
+const FAM_KEY='family-trivia-family';
+let FAM={people:[],lineup:null,nt:null},FAM_HTTP=false,famErr='';
+// A level is an age-like number in quarter steps: 3–17 for children, then adult steps 18 Adult (everyday), 19 Hard
+// adult, 20 Very hard (quiz night), 21 Expert (keen quizzers), 22 Specialist (enthusiasts of the subject). Questions
+// are picked around it (nextQ). Copies saved with the older age groups or birthdays are converted when read.
+const LMIN=3,LMAX=22,OLDLV={little:4,kids:7,grownup:18};
+const lvOf=f=>typeof f.level==='number'?f.level:OLDLV[f.level]??(f.dob?fromDob(f.dob):18);
+const clampLv=l=>Math.min(LMAX,Math.max(LMIN,Math.round(l*4)/4));
+const band=l=>l<5?0:l<9?2:1; // 0: under 5 (bigger question panel), 2: 5–8, 1: 9 and up. Index into AGE and the settings.
+const frac=x=>{const w=Math.floor(x),f=Math.round((x-w)*4);return (w||'')+['','¼','½','¾'][f]};
+const ADL=['Adult','Hard adult','Very hard','Expert','Specialist'],ADW=['everyday questions','a stretch for most adults','quiz-night hard','for keen quizzers','for enthusiasts of the subject'];
+const lvLabel=l=>{if(l<18)return 'Age '+frac(l);const i=Math.floor(l-18),f=l-18-i;
+  return f===0?ADL[i]+': '+ADW[i]:f<0.5?ADL[i]+', a little harder':f===0.5?'Between '+ADL[i]+' and '+ADL[i+1]:'Nearly '+ADL[i+1]};
+const fromDob=dob=>{const[y,m,d]=dob.split('-').map(Number),t=new Date(),a=t.getFullYear()-y-((t.getMonth()+1)*100+t.getDate()<m*100+d?1:0);return Math.min(18,Math.max(3,a))};
+const famP=id=>FAM.people.find(x=>x.id===id);
+async function loadFamily(){try{const j=JSON.parse(localStorage.getItem(FAM_KEY)||'null');if(j&&Array.isArray(j.people)){FAM=j;FAM.people.forEach(p=>{p.level=lvOf(p);delete p.dob})}}catch(e){}
+  if(window.claude&&window.claude.use)return;
+  try{const r=await fetch('api/family',{cache:'no-store'});if(!r.ok)throw new Error('family '+r.status);FAM=await r.json();FAM_HTTP=true;
+    try{localStorage.setItem(FAM_KEY,JSON.stringify(FAM))}catch(e){}}catch(e){}}
+// One save at a time: a change made while one is on its way is sent once it lands, with the family as it is
+// then, so two quick taps can't reach the server in the wrong order and leave the older level saved.
+let famSaving=false,famAgain=false;
+function saveFamily(){try{localStorage.setItem(FAM_KEY,JSON.stringify(FAM))}catch(e){}
+  if(!FAM_HTTP)return;
+  if(famSaving){famAgain=true;return}
+  famSaving=true;
+  fetch('api/family',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(FAM)})
+    .then(r=>r.ok?'':r.json().then(j=>j.error,()=>'error '+r.status),()=>'the computer running the game could not be reached')
+    .then(m=>{famErr=m?'Not saved: '+m:'';['famerr','lverr'].forEach(id=>{const el=$(id);if(el)el.textContent=famErr})})
+    .finally(()=>{famSaving=false;if(famAgain){famAgain=false;saveFamily()}})}
+// With no saved line-up yet, deal everyone round the teams, grown-ups first, so each team gets a mix of ages.
+// Everyone starts in "Not playing"; "Same teams as last time" puts back the saved line-up.
+const fromLineup=nt=>(FAM.lineup||[]).map(x=>{const f=x.id&&famP(x.id);return f?{n:f.name,lv:lvOf(f),team:x.team%nt,fid:f.id}:null}).filter(Boolean);
+
+// ---------- circle board ----------
+const NT=24,BR=188,BC=250,PRES={2:0,6:1,10:2,14:3,18:4,22:5},AGAIN=new Set([8,20]);
+const TILE=[];{let k=0;for(let i=0;i<NT;i++){const a=-Math.PI/2+i*2*Math.PI/NT,t=i===0?'start':i in PRES?'gift':AGAIN.has(i)?'again':'sq';
+  TILE.push({x:BC+BR*Math.cos(a),y:BC+BR*Math.sin(a),t,cat:t==='gift'?PRES[i]:t==='sq'?(k++)%6:null,ang:a})}}
+// ---------- wheel board (like Trivial Pursuit) ----------
+const N={},A={};
+function addN(id,x,y,t,cat,ang){N[id]={id,x,y,t,cat,ang};A[id]=A[id]||[]}
+function link(a,b){A[a].push(b);A[b].push(a)}
+for(let i=0;i<36;i++){const a=-Math.PI/2+i*2*Math.PI/36,k=Math.floor(i/6),j=i%6;addN('r'+i,BC+212*Math.cos(a),BC+212*Math.sin(a),j===0?'gift':j===3?'again':'sq',j===0?k:(k+j)%6,a)}
+for(let i=0;i<36;i++)link('r'+i,'r'+((i+1)%36));
+addN('h',BC,BC,'hub',null,null);
+const RAD=[168,130,92,56];
+for(let k=0;k<6;k++){const a=-Math.PI/2+k*6*2*Math.PI/36;
+  RAD.forEach((r,j)=>addN('s'+k+'_'+j,BC+r*Math.cos(a),BC+r*Math.sin(a),'sq',(k+j+1)%6,a));
+  link('r'+(k*6),'s'+k+'_0');for(let j=0;j<3;j++)link('s'+k+'_'+j,'s'+k+'_'+(j+1));link('s'+k+'_3','h')}
+function targets(start,n,canHub){const out=new Set();
+  (function go(node,prev,left){if(node==='h'&&canHub&&left<n)out.add('h');if(left===0){out.add(node);return}
+    for(const nb of A[node])if(nb!==prev)go(nb,node,left-1)})(start,null,n);
+  return [...out]}
+const tileAt=p=>WHEEL()?N[p]:TILE[p];
+const allIn=k=>S.wd[k].length>=S.cfg.goal;
+
+// ---------- drawing ----------
+function drawTile(x,y,sz,t){const r=sz*.22;let s='';
+  if(t.t==='start')return '<rect x="'+(x-sz/2)+'" y="'+(y-sz/2)+'" width="'+sz+'" height="'+sz+'" rx="'+r+'" fill="#ffd54a" stroke="#b8860b" stroke-width="3"/><text x="'+x+'" y="'+(y+3)+'" font-size="'+sz*.45+'" text-anchor="middle">⭐</text><text x="'+x+'" y="'+(y+sz*.38)+'" font-size="'+sz*.2+'" font-weight="700" text-anchor="middle" fill="#5a3d00">START</text>';
+  if(t.t==='hub')return '<circle cx="'+x+'" cy="'+y+'" r="'+sz+'" fill="'+(X()?'#ffd54a':'#fff')+'" stroke="'+(X()?'#b8860b':'#333')+'" stroke-width="3"/><text x="'+x+'" y="'+(y+4)+'" font-size="'+sz*.62+'" text-anchor="middle">'+(X()?'⭐':'🏆')+'</text><text x="'+x+'" y="'+(y+sz*.62)+'" font-size="'+sz*.26+'" font-weight="700" text-anchor="middle" fill="#333">CENTRE</text>';
+  if(t.t==='again')return '<rect x="'+(x-sz/2)+'" y="'+(y-sz/2)+'" width="'+sz+'" height="'+sz+'" rx="'+r+'" fill="#fff" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="5 3"/><text x="'+x+'" y="'+(y+sz*.1)+'" font-size="'+sz*.42+'" text-anchor="middle">🎲</text><text x="'+x+'" y="'+(y+sz*.4)+'" font-size="'+sz*.18+'" font-weight="700" text-anchor="middle" fill="#555">AGAIN</text>';
+  const c=C[t.cat].c;
+  if(t.t==='gift')return X()?'<rect x="'+(x-sz/2)+'" y="'+(y-sz/2)+'" width="'+sz+'" height="'+sz+'" rx="'+r+'" fill="'+c+'" stroke="#f2b705" stroke-width="5"/><text x="'+x+'" y="'+(y+sz*.18)+'" font-size="'+sz*.55+'" text-anchor="middle">🎁</text>'
+    :'<circle cx="'+x+'" cy="'+y+'" r="'+sz*.6+'" fill="'+c+'" stroke="#222" stroke-width="3"/><text x="'+x+'" y="'+(y+sz*.2)+'" font-size="'+sz*.6+'" text-anchor="middle" fill="#fff">★</text>';
+  return '<rect x="'+(x-sz/2)+'" y="'+(y-sz/2)+'" width="'+sz+'" height="'+sz+'" rx="'+r+'" fill="'+c+'"/><text x="'+x+'" y="'+(y+sz*.16)+'" font-size="'+sz*.45+'" text-anchor="middle">'+CI[t.cat]+'</text>';
+}
+const badge=(p,x,y,r)=>'<circle cx="'+x+'" cy="'+(y+3)+'" r="'+r+'" fill="#0005"/><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+p.c+'" stroke="#fff" stroke-width="'+(r>18?4:3)+'"/>'+
+  (X()?'<text x="'+x+'" y="'+(y+r*.38)+'" font-size="'+r*1.1+'" text-anchor="middle">'+p.e+'</text>':'<text x="'+x+'" y="'+(y+r*.36)+'" font-size="'+r*1.05+'" font-weight="700" text-anchor="middle" fill="#fff">'+esc(ini(p.n))+'</text>');
+function drawBoard(){
+  const sd=me(),wheel=WHEEL();
+  let s='<svg class="board" viewBox="0 0 500 500" role="img" aria-label="Game board"><circle cx="250" cy="250" r="249" fill="'+(X()?'#eef5fb':'#f3ede2')+'"/>';
+  if(wheel){
+    for(let k=0;k<6;k++){const a=N['r'+k*6];s+='<line x1="250" y1="250" x2="'+a.x+'" y2="'+a.y+'" stroke="'+(X()?'#d6e4f0':'#ddd2bf')+'" stroke-width="34" stroke-linecap="round"/>'}
+    s+='<circle cx="250" cy="250" r="212" fill="none" stroke="'+(X()?'#d6e4f0':'#ddd2bf')+'" stroke-width="40"/>';
+    Object.values(N).forEach(n=>{s+='<g data-id="'+n.id+'">'+drawTile(n.x,n.y,n.t==='hub'?34:n.t==='gift'?34:30,n)+'</g>'});
+    if(S.phase==='move')S.tg.forEach(id=>{const n=N[id],r=n.t==='hub'?42:26;
+      s+='<g data-id="'+id+'" class="tg"><circle class="dest" cx="'+n.x+'" cy="'+n.y+'" r="'+r+'" fill="'+sd.c+'33" stroke="'+sd.c+'" stroke-width="5"/><circle cx="'+n.x+'" cy="'+n.y+'" r="'+(r+4)+'" fill="transparent"/></g>'});
+  }else{
+    s+='<circle cx="250" cy="250" r="'+BR+'" fill="none" stroke="'+(X()?'#d6e4f0':'#ddd2bf')+'" stroke-width="58"/>';
+    const path=new Set();let dest=-1;
+    if(S.phase==='moving'&&S.dest!=null){dest=S.dest;let i=S.pos[S.turn];while(i!==S.dest){i=(i+1)%NT;path.add(i)}}
+    TILE.forEach((t,i)=>{const sz=44;
+      if(path.has(i)&&i!==dest)s+='<rect x="'+(t.x-27)+'" y="'+(t.y-27)+'" width="54" height="54" rx="13" fill="#fff" stroke="'+sd.c+'" stroke-width="3"/>';
+      if(i===dest)s+='<rect class="dest" x="'+(t.x-30)+'" y="'+(t.y-30)+'" width="60" height="60" rx="15" fill="none" stroke="'+sd.c+'" stroke-width="6"/>';
+      s+=drawTile(t.x,t.y,sz,t)});
+    const what=S.phase==='roll'?'Tap the dice!':S.phase==='moving'?'Moving '+S.die+' square'+(S.die>1?'s':'')+'…':S.phase==='won'?'🏆 Winners!':S.phase==='pick'?'Final question!':'Answer the question';
+    s+='<circle cx="250" cy="215" r="56" fill="'+sd.c+'" stroke="#fff" stroke-width="5"/>'+(X()?'<text x="250" y="238" font-size="62" text-anchor="middle">'+sd.e+'</text>':'<text x="250" y="236" font-size="58" font-weight="700" text-anchor="middle" fill="#fff">'+esc(ini(sd.n))+'</text>')+
+     '<text x="250" y="305" font-size="28" font-weight="700" text-anchor="middle" fill="'+sd.c+'">'+esc(sd.n)+'</text><text x="250" y="333" font-size="18" text-anchor="middle" fill="#333">'+what+'</text>';
+  }
+  // pieces: current team big with an arrow, others small and moved aside
+  const at={};S.sides.forEach((x,k)=>{(at[S.pos[k]]=at[S.pos[k]]||[]).push(k)});const cur=[],live=S.phase!=='won',big=wheel?20:24;
+  Object.entries(at).forEach(([p,ks])=>{const t=tileAt(wheel?p:+p),hasCur=live&&ks.includes(S.turn),oth=ks.filter(k=>!(live&&k===S.turn));
+    if(hasCur)cur.push([t.x,t.y]);
+    oth.forEach((k,j)=>{const n=oth.length,solo=n===1&&!hasCur;let x=t.x,y=t.y;
+      if(!solo){if(!wheel){const off=(j-(n-1)/2)*30;x=BC+(BR+32)*Math.cos(t.ang)-Math.sin(t.ang)*off;y=BC+(BR+32)*Math.sin(t.ang)+Math.cos(t.ang)*off}
+        else{const a=j/n*2*Math.PI+Math.PI/4,rr=t.t==='hub'?44:24;x=t.x+rr*Math.cos(a);y=t.y+rr*Math.sin(a)}}
+      s+='<g pointer-events="none">'+badge(S.sides[k],x,y,wheel?13:15)+'</g>'})});
+  cur.forEach(([x,y])=>{let L0=Math.hypot(250-x,250-y),nx=0,ny=-1;if(L0>1){nx=(250-x)/L0;ny=(250-y)/L0}else{nx=0;ny=-1}
+    const tx=x+nx*(big+6),ty=y+ny*(big+6),bx=x+nx*(big+28),by=y+ny*(big+28),px=-ny*12,py=nx*12;
+    s+='<g pointer-events="none">'+badge(sd,x,y,big)+'<path class="arrow" d="M'+tx+' '+ty+'L'+(bx+px)+' '+(by+py)+'L'+(bx-px)+' '+(by-py)+'Z" fill="#e01e2b" stroke="#fff" stroke-width="2.5"/></g>'});
+  return s+'</svg><div class="legend">'+C.map((c,i)=>'<span><i style="background:'+c.c+'">'+CI[i]+'</i>'+c.n+'</span>').join('')+'<span><i style="background:'+(X()?'#ffd54a':'#333;color:#fff')+'">'+(X()?'🎁':'★')+'</i>Win a '+PRZ()+'</span></div>';
+}
+function pie(k){let s='<svg class="pie" viewBox="-12 -12 24 24">';for(let i=0;i<6;i++){const a=-Math.PI/2+i*Math.PI/3,b=a+Math.PI/3;
+  s+='<path d="M0 0L'+(10*Math.cos(a)).toFixed(2)+' '+(10*Math.sin(a)).toFixed(2)+'A10 10 0 0 1 '+(10*Math.cos(b)).toFixed(2)+' '+(10*Math.sin(b)).toFixed(2)+'Z" fill="'+(S.wd[k].includes(i)?C[i].c:'#e4ded4')+'" stroke="#fff" stroke-width=".8"/>'}
+  return s+'<circle r="10.6" fill="none" stroke="#555" stroke-width="1"/></svg>'}
+
+// ---------- players, teams and state ----------
+const TEAMS=[{n:'Reindeer',cn:'Red team',e:'🦌',c:'#c62828'},{n:'Snowmen',cn:'Blue team',e:'⛄',c:'#1f5fbf'},{n:'Elves',cn:'Green team',e:'🧝',c:'#1b7f3b'},{n:'Penguins',cn:'Purple team',e:'🐧',c:'#6b3fa0'},{n:'Santas',cn:'Orange team',e:'🎅',c:'#c2570c'},{n:'Polar bears',cn:'Teal team',e:'🐻‍❄️',c:'#0e7c7b'}];
+const SOLO=['🦌','⛄','🧝','🐧','🎅','🐻'];
+const ini=s=>((s||'').trim().charAt(0)||'?').toUpperCase();
+let S;
+function fresh(){const nt=FAM.nt||3;return{v:11,phase:'setup',players:[],teams:true,nt,cfg:{...DEF},sides:[],pos:[],wd:[],turn:0,die:1,tg:[],q:null,flash:''}}
+const sx=()=>'s';
+const me=()=>S.sides[S.turn],nextSide=()=>S.sides[(S.turn+1)%S.sides.length];
+const tName=t=>t.cn;
+window.claude?.hot?.snapshot?.(()=>S);
+function applyStyle(){document.body.dataset.style=S.cfg.style;$('ttl').textContent=X()?'Family Christmas Trivia':'Family Trivia'}
+
+// ---------- setup screen ----------
+const seg=(key,opts,cls)=>'<div class="seg '+(cls||'')+'">'+opts.map(([v,l])=>'<button data-cfg="'+key+'" data-v="'+v+'" class="'+(String(S.cfg[key])===String(v)?'on':'')+'">'+l+'</button>').join('')+'</div>';
+let VIEW='teams',teamMsg=''; // setup shows either the teams or the family screen
+const MAXP=12;
+// Players are always saved family members: keep their names and age groups in step with the family.
+function syncPlayers(){S.players=S.players.filter(p=>p.fid&&famP(p.fid));S.players.forEach(p=>{const f=famP(p.fid);p.n=f.name;p.lv=lvOf(f)})}
+const famNote=()=>FAM_HTTP?'Saved on the computer running the game, for every device.':'Saved in this browser only.';
+const lvNote=lvLabel;
+// A person's level slider with − / + and its label; used on the Family screen and the in-game levels panel.
+const lvCtl=f=>{const l=lvOf(f),nm=esc(f.name);return '<div class="row lvrow"><button class="step" data-fl="'+f.id+'" data-step="-0.25" aria-label="Easier for '+nm+'">−</button>'+
+  '<input type="range" class="lvr" data-fr="'+f.id+'" min="'+LMIN+'" max="'+LMAX+'" step="0.25" value="'+l+'" aria-label="How hard '+nm+'\'s questions are">'+
+  '<button class="step" data-fl="'+f.id+'" data-step="0.25" aria-label="Harder for '+nm+'">+</button></div>'+
+  '<div class="lvscale"><span>Easier</span><span>Harder</span></div>'+
+  '<p class="note lvnote" style="margin:2px 0 0"><b>'+lvNote(l)+'</b></p>'};
+const lvShow=(el,f)=>{const pc=el.closest('.pc');pc.querySelector('.lvr').value=lvOf(f);pc.querySelector('.lvnote').innerHTML='<b>'+lvNote(lvOf(f))+'</b>'};
+function renderFamily(){
+  let h='<div class="pc"><b style="font-size:19px">Family</b><p class="note" style="margin:6px 0 0">Everyone who might play, and how hard their questions are. Slide left for easier, right for harder: the age is a guide, so a 4-year-old who loves animals might sit at 5. Each question is picked from around a player\'s level, a mix of a little easier and a little harder. Nobody sees these levels during the game. '+famNote()+'</p></div>';
+  FAM.people.forEach(f=>{const nm=esc(f.name);
+    h+='<div class="pc"><div class="row"><input class="nm" data-fn="'+f.id+'" value="'+nm+'" maxlength="16" aria-label="Name">'+
+     '<button class="x" data-forget="'+f.id+'" aria-label="Forget '+nm+'">✕</button></div>'+lvCtl(f)+'</div>'});
+  if(FAM.people.length<50)h+='<div class="pc"><b style="font-size:19px">Add someone</b>'+
+   '<div class="lab">Name</div><input class="nm wide" id="newn" maxlength="16" aria-label="New person\'s name">'+
+   '<div class="lab">Then tap roughly where they are to add them (fine-tune with the slider after)</div>'+
+   '<div class="seg three">'+[[4,AGE[0].n],[7,AGE[2].n],[18,AGE[1].n]].map(([l,t])=>'<button data-new="1" data-lvl="'+l+'">'+t+'</button>').join('')+'</div>'+
+   '<p class="note" id="newerr" style="color:var(--red);margin:6px 0 0"></p></div>';
+  h+='<p class="note" id="famerr" style="color:var(--red)">'+esc(famErr)+'</p><button class="btn" id="famdone">Done: pick the teams</button>';
+  $('setup').innerHTML=h}
+function renderSetup(){
+  applyStyle();$('setup').hidden=false;$('game').hidden=true;
+  if(VIEW==='family'){renderFamily();return}
+  const cf=S.cfg;syncPlayers();
+  const chip=(f,c)=>'<button class="chip" data-mv="'+f.id+'"'+(c?' style="border-color:'+c+'"':'')+'>'+esc(f.name)+'</button>'; // levels stay off this screen
+  let h='<div class="pc"><div class="lab" style="margin-top:0">Number of teams</div><div class="seg five">'+[2,3,4,5,6].map(n=>'<button data-nt="'+n+'" class="'+(S.nt===n?'on':'')+'">'+n+'</button>').join('')+'</div>'+
+   '<p class="note">To play on your own, make a team of one: it then uses your name. Each question is for one player on the team, picked at random and pitched at their level. Children under 9 answer theirs on their own; for older players the whole team can help.</p></div>';
+  if(!FAM.people.length)h+='<div class="pc"><b style="font-size:19px">Family</b><p class="note" style="margin:6px 0 0">Nobody in the family yet. Add everyone who might play, then put them into teams here.</p><button class="btn" id="editfam">Add your family</button></div>';
+  else{
+   h+='<div class="pc"><div class="row"><div style="flex:1"><b style="font-size:19px">Family</b><p class="note" style="margin:4px 0 0">'+FAM.people.length+' saved. '+famNote()+'</p></div><button class="chip" id="editfam">Edit family ›</button></div>'+
+    '<p class="note" id="famerr" style="color:var(--red);margin:4px 0 0">'+esc(famErr)+'</p></div>'+
+    '<p class="note">Drag names into a team (or tap a name to move it along to the next team). Up to '+MAXP+' players.</p>';
+   TEAMS.slice(0,S.nt).forEach((t,k)=>{const m=S.players.filter(p=>p.team===k);
+    h+='<div class="pc team" data-drop="'+k+'" style="border-left-color:'+t.c+'"><div class="row"><span class="mas" style="background:'+t.c+';width:34px;height:34px;font-size:19px;color:#fff;font-weight:700">'+(X()?t.e:esc(ini(t.cn)))+'</span><b>'+tName(t)+'</b></div>'+
+     '<div class="fams" style="margin-top:8px">'+(m.length?m.map(p=>chip(famP(p.fid),t.c)).join(''):'<span class="note">Drag names here</span>')+'</div></div>'});
+   const out=FAM.people.filter(f=>!S.players.some(p=>p.fid===f.id));
+   const same=FAM.lineup&&FAM.lineup.some(x=>famP(x.id))&&!S.players.length;
+   h+='<div class="pc team" data-drop="out"><b>Not playing</b><div class="fams" style="margin-top:8px">'+(out.length?out.map(f=>chip(f)).join(''):'<span class="note">Everyone is playing</span>')+'</div>'+
+    (same?'<button class="btn alt" id="lastteams" style="margin-top:12px">Same teams as last time</button>':'')+
+    '<p class="note" style="color:var(--red);margin:6px 0 0">'+esc(teamMsg)+'</p></div>'}
+  const ql=leftIn(),qt=allQ().length;
+  h+='<div class="pc" style="margin-top:12px"><b style="font-size:19px">Game settings</b>'+
+   '<div class="lab">Board</div>'+seg('layout',[['circle','⭕ Circle track (easiest)'],['wheel','Wheel, like Trivial Pursuit'],['cards','🃏 Real board: questions only']],'three')+
+   '<div class="lab">Look</div>'+seg('style',[['xmas','🎄 Christmas'],['classic','Classic']],'two')+
+   '<div class="lab">'+(X()?'🎁 Presents':'Wedges')+' needed to win</div>'+seg('goal',[[2,'2 (quick)'],[3,'3'],[4,'4'],[6,'6 (long)']])+
+   '<div class="lab">'+(X()?'🎁':'★')+' Questions get harder as teams win '+PRZ()+'s</div>'+seg('ramp',[[0,'Off'],[1,'On']],'two')+
+   '<p class="note" style="margin:4px 0 0">'+(cf.ramp?'Each '+PRZ()+' a team wins makes its questions about half a year harder, and the final question a little more.':'Everyone\'s questions stay at their own level all game.')+'</p>'+
+   '<div class="lab">Questions for grown-ups and children 9+</div>'+seg('adultQ',[['mc','Multiple choice'],['open','Say the answer (harder)']],'two')+
+   '<div class="lab">Questions for children 5–8</div>'+seg('bigQ',[['mc','Multiple choice'],['open','Say the answer']],'two')+
+   '<div class="lab">Questions for children under 5</div>'+seg('kidQ',[['mc','Multiple choice'],['open','Say the answer']],'two')+
+   '<p class="note">'+(cf.adultQ==='open'||cf.kidQ==='open'||cf.bigQ==='open'?'Say the answer: there are no options to choose from. Someone on another team taps Show answer, then Right or Wrong. ':'')+
+     (cf.layout==='cards'?'Real board: play on your own board with your own pieces and dice. On your turn, say whether it is a normal, '+PRZ()+' or final square, then tap its colour; the game counts '+PRZ()+'s for you.':cf.layout==='wheel'?'Wheel: roll, then tap one of the glowing squares to move there. Win a '+PRZ()+' of each colour you need, then get to the centre for the final question.':'Circle: pieces move round the track by themselves. Collect your '+PRZ()+'s, then answer a final question.')+'</p></div>'+
+   '<div class="pc"><b style="font-size:19px">Questions</b><p class="note" style="margin:6px 0 0">Each player gets questions from around their level, never-asked ones first, then the ones asked longest ago. Never asked yet: <b>'+ql+' of '+qt+'</b> questions.'+(SYNC==='shared'?(DB&&DB.http?' This record is kept on the computer running the game, so every device that opens it shares it.':' This record is saved with the game, so it works on any phone or laptop.'):SYNC==='device'?' This record is kept in this browser, on this device.':' The shared record could not be reached just now, so this device\'s own record is being used.')+'</p>'+
+   '<button class="link" id="forget" style="margin-top:4px">Start the questions again from the beginning</button></div>'+
+   '<p class="note" id="err" style="color:var(--red)"></p><button class="btn" id="go">Start the game</button>';
+  $('setup').innerHTML=h;
+}
+function addPerson(level){const n=$('newn').value.trim(),er=$('newerr');
+  if(!n){er.textContent='Type their name first.';$('newn').focus();return}
+  if(!level){er.textContent='Now tap roughly where they are to add them.';return}
+  const f={id:'p'+Date.now().toString(36)+rnd(1296).toString(36),name:n.slice(0,16),level};FAM.people.push(f);
+  saveFamily();renderSetup();$('newn').focus()}
+$('setup').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newn'){e.preventDefault();addPerson()}});
+$('setup').addEventListener('input',e=>{const t=e.target,d=t.dataset;
+  if(d.fr!==undefined){const f=famP(d.fr);if(!f)return;f.level=clampLv(+t.value);lvShow(t,f)}});
+$('setup').addEventListener('change',e=>{const t=e.target,d=t.dataset;
+  if(d.fr!==undefined){saveFamily();return}
+  if(d.fn!==undefined){const f=famP(d.fn),n=t.value.trim();if(!f)return;if(!n){t.value=f.name;return}if(n!==f.name){f.name=n.slice(0,16);saveFamily();renderSetup()}}});
+function placePlayer(fid,team){const f=famP(fid),i=S.players.findIndex(p=>p.fid===fid);if(!f)return;
+  if(team==='out'){if(i>=0)S.players.splice(i,1);return}
+  if(i>=0){S.players[i].team=team;return}
+  if(S.players.length>=MAXP){teamMsg='Up to '+MAXP+' players: move someone to Not playing first.';return}
+  S.players.push({n:f.name,lv:lvOf(f),team,fid})}
+// Drag a name chip onto a team (or Not playing). Pointer events, so it works with a mouse and with a finger;
+// a press that hardly moves is still a tap, handled by the click below.
+let drag=null,dragDone=false;
+$('setup').addEventListener('pointerdown',e=>{const c=e.target.closest('[data-mv]');if(!c||e.button>0)return;
+  drag={id:c.dataset.mv,c,x:e.clientX,y:e.clientY,on:false,ghost:null,over:null};c.setPointerCapture(e.pointerId)});
+$('setup').addEventListener('pointermove',e=>{if(!drag)return;
+  if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.on=true;
+    const r=drag.c.getBoundingClientRect(),g=drag.c.cloneNode(true);g.className='chip ghost';g.style.width=r.width+'px';
+    document.body.appendChild(g);drag.ghost=g;drag.dx=drag.x-r.left;drag.dy=drag.y-r.top;drag.c.classList.add('dragging')}
+  drag.ghost.style.left=(e.clientX-drag.dx)+'px';drag.ghost.style.top=(e.clientY-drag.dy)+'px';
+  const z=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop]');
+  if(z!==drag.over){drag.over?.classList.remove('dropon');z?.classList.add('dropon');drag.over=z}
+  if(e.clientY<70)window.scrollBy(0,-12);else if(e.clientY>window.innerHeight-70)window.scrollBy(0,12)});
+const endDrag=e=>{if(!drag)return;const d=drag;drag=null;if(!d.on)return;
+  d.ghost.remove();d.c.classList.remove('dragging');d.over?.classList.remove('dropon');dragDone=true;setTimeout(()=>dragDone=false,0);
+  if(e.type==='pointerup'&&d.over){teamMsg='';const t=d.over.dataset.drop;placePlayer(d.id,t==='out'?'out':+t);renderSetup()}};
+$('setup').addEventListener('pointerup',endDrag);$('setup').addEventListener('pointercancel',endDrag);
+$('setup').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(dragDone&&d.mv!==undefined)return;teamMsg='';
+  if(d.nt!==undefined){S.nt=+d.nt;S.players.forEach(x=>{if(x.team>=S.nt)x.team=x.team%S.nt})}
+  else if(d.new!==undefined){addPerson(+d.lvl);return}
+  else if(d.fl!==undefined){const f=famP(d.fl);if(!f)return;f.level=clampLv(lvOf(f)+(+d.step));saveFamily()}
+  else if(d.mv!==undefined){const p=S.players.find(p=>p.fid===d.mv);placePlayer(d.mv,!p?0:p.team<S.nt-1?p.team+1:'out')}
+  else if(b.id==='lastteams'){S.nt=FAM.nt||S.nt;S.players=fromLineup(S.nt)}
+  else if(d.cfg){const v=d.v;S.cfg[d.cfg]=/^\d+$/.test(v)?+v:v}
+  else if(d.forget!==undefined){if(!b.dataset.c){b.dataset.c=1;b.style.width='auto';b.textContent='Forget?';return}
+    FAM.people=FAM.people.filter(x=>x.id!==d.forget);S.players=S.players.filter(p=>p.fid!==d.forget);saveFamily()}
+  else if(b.id==='newadd'){addPerson();return}
+  else if(b.id==='editfam'){VIEW='family';renderSetup();window.scrollTo({top:0});return}
+  else if(b.id==='famdone'){VIEW='teams';renderSetup();window.scrollTo({top:0});return}
+  else if(b.id==='forget'){if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to confirm: every question counts as never asked';return}resetPlayed().then(renderSetup);return}
+  else if(b.id==='go'){start();return}
+  else return;
+  renderSetup()});
+function start(){
+  if(DB&&DB.http)loadPlayed(); // pick up questions asked on other devices since this page loaded
+  syncPlayers();S.teams=true;
+  S.sides=TEAMS.slice(0,S.nt).map((t,k)=>{const m=S.players.map((p,i)=>p.team===k?i:-1).filter(i=>i>=0);return{n:m.length===1?S.players[m[0]].n:t.cn,e:t.e,c:t.c,m}}).filter(s=>s.m.length);
+  if(S.sides.length<2){$('err').textContent='You need at least two teams with players in them.';return}
+  FAM.lineup=S.players.map(p=>({id:p.fid,team:p.team}));FAM.nt=S.nt;saveFamily();
+  S.pos=S.sides.map(()=>WHEEL()?'h':0);S.wd=S.sides.map(()=>[]);S.turn=0;S.phase=CARDS()?'cards':'roll';S.q=null;S.die=1;S.flash='';S.tg=[];S.dest=null;
+  render();window.scrollTo({top:0})}
+
+// ---------- game actions ----------
+let busy=false;
+function roll(){if(S.phase!=='roll'||busy)return;busy=true;S.flash='';S.die=1+rnd(6);
+  const d=document.querySelector('.dice');let n=0;d.classList.remove('go');d.classList.add('spin');
+  const tick=setInterval(()=>{d.innerHTML=face(1+rnd(6));if(++n>=7){clearInterval(tick);d.innerHTML=face(S.die);setTimeout(afterRoll,300)}},80)}
+function afterRoll(){
+  if(WHEEL()){busy=false;S.tg=targets(S.pos[S.turn],S.die,allIn(S.turn));S.phase='move';render();return}
+  S.phase='moving';S.left=S.die;S.dest=(S.pos[S.turn]+S.die)%NT;render();setTimeout(step,900)}
+function step(){S.pos[S.turn]=(S.pos[S.turn]+1)%NT;S.left--;render();if(S.left>0)setTimeout(step,380);else setTimeout(()=>{S.dest=null;land()},600)}
+function move(id){if(S.phase!=='move'||!S.tg.includes(id))return;S.pos[S.turn]=id;S.tg=[];land()}
+function land(){busy=false;const t=tileAt(S.pos[S.turn]);
+  if(t.t==='again'){S.phase='roll';S.flash='🎲 Roll again!';render()}
+  else if(t.t==='start'){S.phase='choose';render()}
+  else if(t.t==='hub'){S.phase=allIn(S.turn)?'pick':'choose';render()}
+  else ask(t.cat,t.t==='gift',false)}
+// Each question is for one team member, picked at random, at their level (plus half a year per present won when
+// the "harder as teams win" setting is on). Under 9 they answer alone. Everyone gets one guess.
+function ask(cat,hq,final){const sd=me(),pl=S.players[sd.m[rnd(sd.m.length)]],b=band(pl.lv),kid=b===0;
+  const boost=S.cfg.ramp?0.5*(S.wd[S.turn].length+(final?1:0)):0,q=nextQ(pl.lv+boost,cat);
+  const who=sd.m.length<2?'':pl.n,open=(kid?S.cfg.kidQ:b===2?S.cfg.bigQ:S.cfg.adultQ)==='open';
+  S.q={cat,hq,final,t:q[0],opts:shuffle(q[1]),right:q[1][0],fact:q[2]||'',pic:q[3]||'',tries:[],little:kid,band:b,fid:pl.fid,who,open,shown:false,done:false,ok:false,note:''};
+  S.phase='q';render();
+  setTimeout(()=>$('panel').scrollIntoView({behavior:'smooth',block:'start'}),60)}
+function answer(k){const q=S.q;if(q.done||q.tries.includes(k))return;q.tries.push(k);const ok=q.opts[k]===q.right;
+  judge(ok)}
+function judge(ok){const q=S.q;q.done=true;q.ok=ok;q.shown=true;
+  if(ok&&CARDS()){if(q.final){S.phase='won';render();return}
+    if(q.hq&&!S.wd[S.turn].includes(q.cat)){S.wd[S.turn].push(q.cat);q.note=(X()?'🎁 ':'')+me().n+' win'+sx()+' the '+C[q.cat].n+' '+PRZ()+' ('+S.wd[S.turn].length+' of '+S.cfg.goal+'). Roll again.'}
+    else q.note=me().n+' roll'+sx()+' again.'}
+  else if(ok){if(q.final){S.phase='won';render();return}
+    if(q.hq&&!S.wd[S.turn].includes(q.cat)){S.wd[S.turn].push(q.cat);q.note=(X()?'🎁 ':'')+me().n+' win'+sx()+' the '+C[q.cat].n+' '+PRZ()+'!'+(allIn(S.turn)?(WHEEL()?' Now head for the centre!':' That\'s all '+S.cfg.goal+'! Now for the final question.'):'')}
+    else q.note=me().n+' roll'+sx()+' again.';}
+  else{q.note='Over to '+nextSide().n+'.';}
+  S.phase='res';render()}
+function cont(){const q=S.q;if(!q.ok)S.turn=(S.turn+1)%S.sides.length;S.q=null;
+  S.flash=q.ok?'Correct! Roll again':'';S.phase=CARDS()?'cards':!WHEEL()&&allIn(S.turn)?'pick':'roll';render();window.scrollTo({top:0,behavior:'smooth'})}
+
+// ---------- real board: questions only ----------
+function renderCards(pn,sd){
+  pn.innerHTML='<div class="lab" style="margin-top:0">Whose turn? (tap to change)</div><div class="who-pick">'+S.sides.map((s,k)=>'<button data-k="'+k+'" class="'+(k===S.turn?'on':'')+'" style="'+(k===S.turn?'background:'+s.c+';border-color:'+s.c+';color:#fff':'')+'">'+(X()?s.e+' ':'')+esc(s.n)+'</button>').join('')+'</div>'+
+   '<div class="turn" style="margin-top:14px">'+mascot(sd,60)+'<span>'+esc(sd.n)+"'s turn</span></div>"+
+   '<p class="tap" style="text-align:left">Roll and move on your real board. What kind of square did you land on?</p>'+
+   '<div class="seg three">'+[['sq','Normal square'],['hq',(X()?'🎁 Present':'★ Wedge')+' square'],['final','🏆 Final question']].map(([v,t])=>'<button data-sq="'+v+'" class="'+((S.sq||'sq')===v?'on':'')+'">'+t+'</button>').join('')+'</div>'+
+   '<p class="tap" style="text-align:left;margin-top:12px">Then tap its colour:</p>'+
+   '<div class="cats big-cats">'+C.map((c,i)=>'<button class="cat" data-c="'+i+'" style="background:'+c.c+'">'+CI[i]+' '+c.n+(S.sq==='hq'&&S.wd[S.turn].includes(i)?' ✓':'')+'</button>').join('')+'</div>'+
+   '<p class="note">'+(X()?'🎁 Presents':'Wedges')+' won so far: '+S.sides.map((s,k)=>esc(s.n)+' '+S.wd[k].length+' of '+S.cfg.goal).join(' · ')+
+   '. A right answer on a '+PRZ()+' square counts it'+(S.cfg.ramp?', and makes that team\'s questions a little harder':'')+'.</p>';
+  pn.querySelectorAll('.who-pick button').forEach(b=>b.onclick=()=>{S.turn=+b.dataset.k;render()});
+  pn.querySelectorAll('[data-sq]').forEach(b=>b.onclick=()=>{S.sq=b.dataset.sq;render()});
+  pn.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{const k=S.sq||'sq';S.sq='sq';ask(+b.dataset.c,k==='hq',k==='final')})}
+// ---------- render ----------
+const DOTS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const face=n=>[...Array(9)].map((_,i)=>'<i class="'+(DOTS[n].includes(i)?'d':'')+'"></i>').join('');
+const mascot=(s,sz)=>'<span class="mas" style="background:'+s.c+(sz?';width:'+sz+'px;height:'+sz+'px;font-size:'+sz*.6+'px':'')+';color:#fff;font-weight:700">'+(X()?s.e:esc(ini(s.n)))+'</span>';
+function rulesHTML(){if(CARDS())return '<summary>How to play</summary><ol><li>Play on your own board with your own pieces and dice.</li><li>On your turn, check the right team is picked, then tap the colour of the square you landed on.</li><li>If it is a '+PRZ()+' square or the final question, tap that first, so the game can count '+PRZ()+'s'+(S.cfg.ramp?' and make that team\'s questions harder':'')+'.</li><li>Answer the question. Right: roll again. Wrong: the game moves on to the next team for you.</li><li>Each question names the player it is for. Under 9s answer on their own.</li></ol>';const w=WHEEL(),P=PRZ();return '<summary>How to play</summary><ol><li>Tap the dice. '+(w?'Then tap one of the glowing squares to move your piece there.':'Your piece moves round the track by itself.')+'</li>'+
+  '<li>The colour and picture on the square you land on is the topic of your question. Right answer: roll again. Wrong answer: next '+(S.teams?'team':'player')+'\'s go.</li>'+
+  '<li>Land on a '+(X()?'🎁':'★')+' square and answer right to win that '+P+'.</li>'+
+  '<li>'+(w?'Win '+S.cfg.goal+' different '+P+'s, then land on the centre. Everyone else picks the topic for your final question.':'Win '+S.cfg.goal+' different '+P+'s, then answer one final question (everyone else picks the topic) to win.')+'</li>'+
+  '<li>🎲 squares: roll again. '+(w?'The centre before you have all your '+P+'s':'⭐ Start')+': pick any topic. Questions with a yellow 🧸 banner are for the little ones only.</li></ol>'}
+function render(){
+  if(S.phase==='setup'){renderSetup();return}
+  applyStyle();$('setup').hidden=true;$('game').hidden=false;$('rules').innerHTML=rulesHTML();
+  $('score').innerHTML=S.sides.map((s,k)=>{const now=k===S.turn&&S.phase!=='won';return '<div class="sp'+(now?' now':'')+'" style="'+(now?'border-color:'+s.c:'')+'">'+mascot(s)+'<div style="min-width:0;flex:1"><b style="color:'+s.c+'">'+esc(s.n)+'</b>'+
+    (s.m.length>1?'<small>'+esc(s.m.map(i=>S.players[i].n).join(', '))+'</small>':'')+
+    (X()?'<div class="gifts">'+C.map((c,i)=>S.wd[k].includes(i)?'<span class="gift got" style="background:'+c.c+'">'+CI[i]+'</span>':'').join('')+[...Array(Math.max(0,S.cfg.goal-S.wd[k].length))].map(()=>'<span class="gift">🎁</span>').join('')+'</div>'
+      :'<div class="gifts">'+pie(k)+'<em>'+S.wd[k].length+' of '+S.cfg.goal+'</em></div>')+'</div></div>'}).join('');
+  $('svgwrap').hidden=CARDS();$('score').style.display=CARDS()?'none':'';$('game').classList.toggle('cardmode',CARDS());if(!CARDS())$('svgwrap').innerHTML=drawBoard();
+  const sd=me(),pn=$('panel');pn.className='';
+  if(CARDS()&&S.phase==='cards'){renderCards(pn,sd);return}
+  const stepOn=S.phase==='roll'?0:S.phase==='moving'||S.phase==='move'?1:2;
+  const steps='<div class="steps">'+['1. Roll 🎲',WHEEL()?'2. Pick a square 👆':'2. Move ➜','3. Answer ❓'].map((t,i)=>'<span class="'+(i===stepOn&&S.phase!=='won'?'on':'')+'">'+t+'</span>').join('')+'</div>';
+  const turn='<div class="turn">'+mascot(sd,60)+'<span>'+esc(sd.n)+(S.phase==='won'?' win'+sx()+'!':"'s turn")+'</span></div>';
+  if(S.phase==='roll'||S.phase==='moving'||S.phase==='move'){
+    pn.innerHTML=steps+turn+(S.flash?'<div class="flash">'+esc(S.flash)+'</div>':'')+
+      '<button class="dice'+(S.phase==='roll'?' go':'')+'" aria-label="Roll the dice"'+(S.phase==='roll'?'':' disabled')+'>'+face(S.die)+'</button>'+
+      '<p class="tap">'+(S.phase==='roll'?'👆 Tap the dice to roll!':S.phase==='move'?'You rolled '+S.die+'. Tap a <b>glowing square</b> on the board to move there.':'Moving '+S.die+' square'+(S.die>1?'s':'')+'…')+'</p>';
+    pn.querySelector('.dice').onclick=roll}
+  else if(S.phase==='choose'||S.phase==='pick'){
+    pn.innerHTML=steps+turn+'<div class="flash"></div><div class="cats">'+C.map((c,i)=>'<button class="cat" data-c="'+i+'" style="background:'+c.c+'">'+CI[i]+' '+c.n+'</button>').join('')+'</div>';
+    pn.querySelector('.flash').textContent=S.phase==='pick'?(X()?'🎁 ':'')+sd.n+' has all '+S.cfg.goal+' '+PRZ()+'s! Everyone else: pick the topic for the final question.':(WHEEL()?'You\'re in the centre':'⭐ You landed on Start')+': pick any topic!';
+    pn.querySelectorAll('.cat').forEach(b=>b.onclick=()=>ask(+b.dataset.c,false,S.phase==='pick'))}
+  else if(S.phase==='q'||S.phase==='res'){
+    const q=S.q,c=C[q.cat],reveal=q.done||(q.open&&q.shown);if(q.little)pn.className='big';
+    pn.innerHTML=(CARDS()?'':steps)+'<div class="hd" style="background:'+c.c+'"><span>'+CI[q.cat]+' '+c.n+(q.hq?' · '+(X()?'🎁':'★')+' for a '+PRZ()+'!':'')+(q.final?' · 🏆 FINAL':'')+'</span><span>'+(X()?sd.e+' ':'')+esc(sd.n)+'</span></div>'+
+      (q.who?'<div class="who '+(q.band===0?'kid':q.band===2?'k7':'')+'"></div>':'')+(q.pic?'<div class="pic '+(reveal?'':q.pic[0])+'"></div>':'')+'<div class="q"></div>';
+    if(q.who)pn.querySelector('.who').textContent=q.band===0?'🧸 Just for '+q.who+'! Nobody else can answer this one':q.band===2?'🎒 Just for '+q.who+'! Nobody else can answer this one':'For '+q.who+': the whole team can help';
+    if(q.pic){const t=q.pic[0],v=q.pic.slice(2),el=pn.querySelector('.pic');if(t==='f')el.innerHTML=FLAG[v]||'';else{const sp=document.createElement('span');sp.textContent=v;el.appendChild(sp)}}
+    pn.querySelector('.q').textContent=q.t;
+    const add=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;pn.appendChild(e);return e};
+    add('div').style.height='10px';
+    if(q.open){
+      if(!q.shown){add('p','tap','Say your answer out loud, then someone on another team taps:');add('button','btn','🔎 Show the answer').onclick=()=>{q.shown=true;render()}}
+      else{add('div','answer','Answer: '+plain(q.right)||q.right);
+        if(!q.done){add('p','tap','Did they get it right?');const r=add('div','judge');
+          const y=document.createElement('button');y.className='btn';y.textContent='✅ Right';y.onclick=()=>judge(true);r.appendChild(y);
+          const n=document.createElement('button');n.className='btn no';n.textContent='❌ Wrong';n.onclick=()=>judge(false);r.appendChild(n)}}}
+    else{
+      q.opts.forEach((o,k)=>{const b=add('button','opt',o);
+        if(q.done){b.disabled=true;if(o===q.right)b.classList.add('ok');else if(q.tries.includes(k))b.classList.add('no')}
+        else if(q.tries.includes(k)){b.disabled=true;b.classList.add('no')}
+        b.onclick=()=>answer(k)})}
+    if(S.phase==='res'){add('div','res '+(q.ok?'ok':'no'),q.ok?'✅ Correct!':'❌ Not quite');
+      add('div','fact',(q.ok||q.open?'':'The answer was '+q.right+'. ')+(q.fact?q.fact+' ':'')+q.note);
+      add('button','btn',q.ok?'Keep going ➜':'Pass to '+(X()?nextSide().e+' ':'')+nextSide().n+' ➜').onclick=cont;
+      const f=q.fid&&famP(q.fid);
+      if(f){const r=add('div','nudge'),lab=document.createElement('span');lab.textContent='Next questions for '+f.name+':';r.appendChild(lab);
+        [['easier',-0.5],['harder',0.5]].forEach(([t,st])=>{const b=document.createElement('button');b.textContent=t;
+          b.onclick=()=>{f.level=clampLv(lvOf(f)+st);S.players.forEach(p=>{if(p.fid===f.id)p.lv=f.level});saveFamily();lab.textContent='✓ A bit '+t+' for '+f.name+' from now on.';r.querySelectorAll('button').forEach(x=>x.remove())};r.appendChild(b)})}}}
+  else if(S.phase==='won'){pn.innerHTML=turn+'<div class="win">🏆'+(X()?sd.e:'')+'</div><p class="tap" style="font-size:24px;font-weight:700">'+(X()?'Merry Christmas! 🎄':'Well played!')+'</p>';
+    const b=document.createElement('button');b.className='btn';b.textContent='Play again with the same '+(S.teams?'teams':'players');b.onclick=start;pn.appendChild(b)}
+}
+$('svgwrap').addEventListener('click',e=>{const g=e.target.closest('g.tg[data-id]');if(g)move(g.dataset.id)});
+$('fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){$('fs').textContent='Full screen is blocked here: open the page in its own browser tab and press F11'}};
+// In-game levels: the players in this game with their sliders. The game waits underneath (the question
+// panel is only hidden), and changes apply from the next question and are saved for future games.
+const syncLv=()=>S.players.forEach(p=>{const f=famP(p.fid);if(f)p.lv=lvOf(f)});
+function lvPanel(open){$('lvpanel').hidden=!open;$('panel').hidden=open;$('adj').hidden=open;if(!open)return;
+  const fs=[...new Set(S.players.map(p=>p.fid))].map(famP).filter(Boolean);
+  $('lvpanel').innerHTML='<div class="pc"><b style="font-size:19px">Players\' levels</b><p class="note" style="margin:6px 0 0">Slide left for easier questions, right for harder. Changes apply from the next question and are kept for future games.</p></div>'+
+    fs.map(f=>'<div class="pc"><b>'+esc(f.name)+'</b>'+lvCtl(f)+'</div>').join('')+
+    '<p class="note" id="lverr" style="color:var(--red)"></p><button class="btn" id="lvdone">Back to the game</button>';
+  $('lvpanel').scrollIntoView({block:'start',behavior:'smooth'})}
+$('adj').onclick=()=>lvPanel(true);
+$('lvpanel').addEventListener('input',e=>{const t=e.target,f=t.dataset.fr&&famP(t.dataset.fr);if(!f)return;f.level=clampLv(+t.value);lvShow(t,f)});
+$('lvpanel').addEventListener('change',e=>{if(e.target.dataset.fr){syncLv();saveFamily()}});
+$('lvpanel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='lvdone'){lvPanel(false);$('panel').scrollIntoView({block:'nearest'});return}
+  const f=b.dataset.fl&&famP(b.dataset.fl);if(!f)return;f.level=clampLv(lvOf(f)+(+b.dataset.step));lvShow(b,f);syncLv();saveFamily()});
+$('back').onclick=()=>{lvPanel(false);busy=false;S.phase='setup';S.q=null;render();window.scrollTo({top:0})};
+window.__game=()=>S;
+const boot=d=>{if(d&&d.v===9&&d.players&&d.cfg){d.players.forEach(p=>{if(p.lv==null)p.lv=p.kid?0:1});d.cfg.bigQ=d.cfg.bigQ||'mc';d.v=10}
+  if(d&&d.v===10&&d.players&&d.cfg){d.cfg.tries=1;d.v=11}
+  S=(d&&d.v===11&&d.players&&d.cfg)?d:fresh();
+  if(!FAM.people.length)VIEW='family';
+  if(S.phase==='moving'){S.dest=null;render();land();return}render()};
+const go=()=>window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+$('setup').innerHTML='<p class="tap">Loading questions…</p>';
+loadQ().then(()=>Promise.all([loadPlayed(),loadFamily()])).then(go).catch(e=>{$('setup').innerHTML='<p class="tap">Sorry, the questions could not be loaded. Try reloading the page.</p>'});
+}
+</script>
+</body>
+</html>
