@@ -172,7 +172,6 @@ const plain=t=>t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}
 
 // ---------- settings ----------
 const DEF={layout:'circle',style:'xmas',kidQ:'mc',bigQ:'mc',adultQ:'mc',goal:3,ramp:0};
-const AGE=[{n:'🧸 Little one (3–4)'},{n:'Grown-up'},{n:'🎒 Kid (5–8)'}];
 const X=()=>S.cfg.style==='xmas';
 const PRZ=()=>X()?'present':'wedge';
 const CI=['🌍','🎬','🏰','📚','🐾','⚽'];
@@ -228,13 +227,15 @@ let FAM={people:[],lineup:null,nt:null},FAM_HTTP=false,famErr='';
 const LMIN=3,LMAX=22,OLDLV={little:4,kids:7,grownup:18};
 const lvOf=f=>typeof f.level==='number'?f.level:OLDLV[f.level]??(f.dob?fromDob(f.dob):18);
 const clampLv=l=>Math.min(LMAX,Math.max(LMIN,Math.round(l*4)/4));
-const band=l=>l<5?0:l<9?2:1; // 0: under 5 (bigger question panel), 2: 5–8, 1: 9 and up. Index into AGE and the settings.
+const band=l=>l<5?0:l<9?2:1; // 0: under 5 (bigger question panel), 2: 5–8, 1: 9 and up. Picks the settings that apply.
 const frac=x=>{const w=Math.floor(x),f=Math.round((x-w)*4);return (w||'')+['','¼','½','¾'][f]};
 const ADL=['Adult','Hard adult','Very hard','Expert','Specialist'],ADW=['everyday questions','a stretch for most adults','quiz-night hard','for keen quizzers','for enthusiasts of the subject'];
 const lvLabel=l=>{if(l<18)return 'Age '+frac(l);const i=Math.floor(l-18),f=l-18-i;
   return f===0?ADL[i]+': '+ADW[i]:f<0.5?ADL[i]+', a little harder':f===0.5?'Between '+ADL[i]+' and '+ADL[i+1]:'Nearly '+ADL[i+1]};
 const fromDob=dob=>{const[y,m,d]=dob.split('-').map(Number),t=new Date(),a=t.getFullYear()-y-((t.getMonth()+1)*100+t.getDate()<m*100+d?1:0);return Math.min(18,Math.max(3,a))};
-const famP=id=>FAM.people.find(x=>x.id===id);
+// The person being typed in under "Add someone": not in the family until Add is tapped.
+const NEWLV=10,NEWP={id:'new',name:'',level:NEWLV};
+const famP=id=>id==='new'?NEWP:FAM.people.find(x=>x.id===id);
 async function loadFamily(){try{const j=JSON.parse(localStorage.getItem(FAM_KEY)||'null');if(j&&Array.isArray(j.people)){FAM=j;FAM.people.forEach(p=>{p.level=lvOf(p);delete p.dob})}}catch(e){}
   if(window.claude&&window.claude.use)return;
   try{const r=await fetch('api/family',{cache:'no-store'});if(!r.ok)throw new Error('family '+r.status);FAM=await r.json();FAM_HTTP=true;
@@ -347,7 +348,7 @@ function syncPlayers(){S.players=S.players.filter(p=>p.fid&&famP(p.fid));S.playe
 const famNote=()=>FAM_HTTP?'Saved on the computer running the game, for every device.':'Saved in this browser only.';
 const lvNote=lvLabel;
 // A person's level slider with − / + and its label; used on the Family screen and the in-game levels panel.
-const lvCtl=f=>{const l=lvOf(f),nm=esc(f.name);return '<div class="row lvrow"><button class="step" data-fl="'+f.id+'" data-step="-0.25" aria-label="Easier for '+nm+'">−</button>'+
+const lvCtl=f=>{const l=lvOf(f),nm=esc(f.name||'this person');return '<div class="row lvrow"><button class="step" data-fl="'+f.id+'" data-step="-0.25" aria-label="Easier for '+nm+'">−</button>'+
   '<input type="range" class="lvr" data-fr="'+f.id+'" min="'+LMIN+'" max="'+LMAX+'" step="0.25" value="'+l+'" aria-label="How hard '+nm+'\'s questions are">'+
   '<button class="step" data-fl="'+f.id+'" data-step="0.25" aria-label="Harder for '+nm+'">+</button></div>'+
   '<div class="lvscale"><span>Easier</span><span>Harder</span></div>'+
@@ -359,9 +360,9 @@ function renderFamily(){
     h+='<div class="pc"><div class="row"><input class="nm" data-fn="'+f.id+'" value="'+nm+'" maxlength="16" aria-label="Name">'+
      '<button class="x" data-forget="'+f.id+'" aria-label="Forget '+nm+'">✕</button></div>'+lvCtl(f)+'</div>'});
   if(FAM.people.length<50)h+='<div class="pc"><b style="font-size:19px">Add someone</b>'+
-   '<div class="lab">Name</div><input class="nm wide" id="newn" maxlength="16" aria-label="New person\'s name">'+
-   '<div class="lab">Then tap roughly where they are to add them (fine-tune with the slider after)</div>'+
-   '<div class="seg three">'+[[4,AGE[0].n],[7,AGE[2].n],[18,AGE[1].n]].map(([l,t])=>'<button data-new="1" data-lvl="'+l+'">'+t+'</button>').join('')+'</div>'+
+   '<div class="lab">Name</div><input class="nm wide" id="newn" value="'+esc(NEWP.name)+'" maxlength="16" aria-label="New person\'s name">'+
+   '<div class="lab">How hard should their questions be?</div>'+lvCtl(NEWP)+
+   '<button class="btn" id="newadd" style="margin-top:12px">Add</button>'+
    '<p class="note" id="newerr" style="color:var(--red);margin:6px 0 0"></p></div>';
   h+='<p class="note" id="famerr" style="color:var(--red)">'+esc(famErr)+'</p><button class="btn" id="famdone">Done: pick the teams</button>';
   $('setup').innerHTML=h}
@@ -402,16 +403,15 @@ function renderSetup(){
    '<p class="note" id="err" style="color:var(--red)"></p><button class="btn" id="go">Start the game</button>';
   $('setup').innerHTML=h;
 }
-function addPerson(level){const n=$('newn').value.trim(),er=$('newerr');
-  if(!n){er.textContent='Type their name first.';$('newn').focus();return}
-  if(!level){er.textContent='Now tap roughly where they are to add them.';return}
-  const f={id:'p'+Date.now().toString(36)+rnd(1296).toString(36),name:n.slice(0,16),level};FAM.people.push(f);
-  saveFamily();renderSetup();$('newn').focus()}
+function addPerson(){const n=NEWP.name.trim();
+  if(!n){$('newerr').textContent='Type their name first.';$('newn').focus();return}
+  FAM.people.push({id:'p'+Date.now().toString(36)+rnd(1296).toString(36),name:n.slice(0,16),level:NEWP.level});NEWP.name='';NEWP.level=NEWLV;
+  saveFamily();renderSetup();$('newn')?.focus()}
 $('setup').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newn'){e.preventDefault();addPerson()}});
-$('setup').addEventListener('input',e=>{const t=e.target,d=t.dataset;
+$('setup').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(t.id==='newn'){NEWP.name=t.value;$('newerr').textContent='';return}
   if(d.fr!==undefined){const f=famP(d.fr);if(!f)return;f.level=clampLv(+t.value);lvShow(t,f)}});
 $('setup').addEventListener('change',e=>{const t=e.target,d=t.dataset;
-  if(d.fr!==undefined){saveFamily();return}
+  if(d.fr!==undefined){if(d.fr!=='new')saveFamily();return}
   if(d.fn!==undefined){const f=famP(d.fn),n=t.value.trim();if(!f)return;if(!n){t.value=f.name;return}if(n!==f.name){f.name=n.slice(0,16);saveFamily();renderSetup()}}});
 function placePlayer(fid,team){const f=famP(fid),i=S.players.findIndex(p=>p.fid===fid);if(!f)return;
   if(team==='out'){if(i>=0)S.players.splice(i,1);return}
@@ -437,8 +437,7 @@ const endDrag=e=>{if(!drag)return;const d=drag;drag=null;if(!d.on)return;
 $('setup').addEventListener('pointerup',endDrag);$('setup').addEventListener('pointercancel',endDrag);
 $('setup').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(dragDone&&d.mv!==undefined)return;teamMsg='';
   if(d.nt!==undefined){S.nt=+d.nt;S.players.forEach(x=>{if(x.team>=S.nt)x.team=x.team%S.nt})}
-  else if(d.new!==undefined){addPerson(+d.lvl);return}
-  else if(d.fl!==undefined){const f=famP(d.fl);if(!f)return;f.level=clampLv(lvOf(f)+(+d.step));saveFamily()}
+  else if(d.fl!==undefined){const f=famP(d.fl);if(!f)return;f.level=clampLv(lvOf(f)+(+d.step));if(f===NEWP){lvShow(b,f);return}saveFamily()}
   else if(d.mv!==undefined){const p=S.players.find(p=>p.fid===d.mv);placePlayer(d.mv,!p?0:p.team<S.nt-1?p.team+1:'out')}
   else if(b.id==='lastteams'){S.nt=FAM.nt||S.nt;S.players=fromLineup(S.nt)}
   else if(d.cfg){const v=d.v;S.cfg[d.cfg]=/^\d+$/.test(v)?+v:v}
@@ -446,7 +445,7 @@ $('setup').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
     FAM.people=FAM.people.filter(x=>x.id!==d.forget);S.players=S.players.filter(p=>p.fid!==d.forget);saveFamily()}
   else if(b.id==='newadd'){addPerson();return}
   else if(b.id==='editfam'){VIEW='family';renderSetup();window.scrollTo({top:0});return}
-  else if(b.id==='famdone'){VIEW='teams';renderSetup();window.scrollTo({top:0});return}
+  else if(b.id==='famdone'){if(NEWP.name.trim())addPerson();VIEW='teams';renderSetup();window.scrollTo({top:0});return}
   else if(b.id==='forget'){if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to confirm: every question counts as never asked';return}resetPlayed().then(renderSetup);return}
   else if(b.id==='go'){start();return}
   else return;
