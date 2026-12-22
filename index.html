@@ -221,17 +221,15 @@ const allQ=()=>Q.flat(),leftIn=()=>allQ().filter(q=>!lastAsked(q)).length;
 // (data/family.json) when it is reachable, with a copy in this browser. Also remembers the last line-up.
 const FAM_KEY='family-trivia-family';
 let FAM={people:[],lineup:null,nt:null},FAM_HTTP=false,famErr='';
-// A level is an age-like number in quarter steps: 3–17 for children, then adult steps 18 Adult (everyday), 19 Hard
+// A level is a whole, age-like number: 3–17 for children, then adult steps 18 Adult (everyday), 19 Hard
 // adult, 20 Very hard (quiz night), 21 Expert (keen quizzers), 22 Specialist (enthusiasts of the subject). Questions
 // are picked around it (nextQ). Copies saved with the older age groups or birthdays are converted when read.
 const LMIN=3,LMAX=22,OLDLV={little:4,kids:7,grownup:18};
-const lvOf=f=>typeof f.level==='number'?f.level:OLDLV[f.level]??(f.dob?fromDob(f.dob):18);
-const clampLv=l=>Math.min(LMAX,Math.max(LMIN,Math.round(l*4)/4));
+const lvOf=f=>clampLv(typeof f.level==='number'?f.level:OLDLV[f.level]??(f.dob?fromDob(f.dob):18)); // rounds levels saved when there were part steps
+const clampLv=l=>Math.min(LMAX,Math.max(LMIN,Math.round(l)));
 const band=l=>l<5?0:l<9?2:1; // 0: under 5 (bigger question panel), 2: 5–8, 1: 9 and up. Picks the settings that apply.
-const frac=x=>{const w=Math.floor(x),f=Math.round((x-w)*4);return (w||'')+['','¼','½','¾'][f]};
 const ADL=['Adult','Hard adult','Very hard','Expert','Specialist'],ADW=['everyday questions','a stretch for most adults','quiz-night hard','for keen quizzers','for enthusiasts of the subject'];
-const lvLabel=l=>{if(l<18)return 'Age '+frac(l);const i=Math.floor(l-18),f=l-18-i;
-  return f===0?ADL[i]+': '+ADW[i]:f<0.5?ADL[i]+', a little harder':f===0.5?'Between '+ADL[i]+' and '+ADL[i+1]:'Nearly '+ADL[i+1]};
+const lvLabel=l=>l<18?'Age '+l:ADL[l-18]+': '+ADW[l-18];
 const fromDob=dob=>{const[y,m,d]=dob.split('-').map(Number),t=new Date(),a=t.getFullYear()-y-((t.getMonth()+1)*100+t.getDate()<m*100+d?1:0);return Math.min(18,Math.max(3,a))};
 // The person being typed in under "Add someone": not in the family until Add is tapped.
 const NEWLV=10,NEWP={id:'new',name:'',level:NEWLV};
@@ -348,9 +346,9 @@ function syncPlayers(){S.players=S.players.filter(p=>p.fid&&famP(p.fid));S.playe
 const famNote=()=>FAM_HTTP?'Saved on the computer running the game, for every device.':'Saved in this browser only.';
 const lvNote=lvLabel;
 // A person's level slider with − / + and its label; used on the Family screen and the in-game levels panel.
-const lvCtl=f=>{const l=lvOf(f),nm=esc(f.name||'this person');return '<div class="row lvrow"><button class="step" data-fl="'+f.id+'" data-step="-0.25" aria-label="Easier for '+nm+'">−</button>'+
-  '<input type="range" class="lvr" data-fr="'+f.id+'" min="'+LMIN+'" max="'+LMAX+'" step="0.25" value="'+l+'" aria-label="How hard '+nm+'\'s questions are">'+
-  '<button class="step" data-fl="'+f.id+'" data-step="0.25" aria-label="Harder for '+nm+'">+</button></div>'+
+const lvCtl=f=>{const l=lvOf(f),nm=esc(f.name||'this person');return '<div class="row lvrow"><button class="step" data-fl="'+f.id+'" data-step="-1" aria-label="Easier for '+nm+'">−</button>'+
+  '<input type="range" class="lvr" data-fr="'+f.id+'" min="'+LMIN+'" max="'+LMAX+'" step="1" value="'+l+'" aria-label="How hard '+nm+'\'s questions are">'+
+  '<button class="step" data-fl="'+f.id+'" data-step="1" aria-label="Harder for '+nm+'">+</button></div>'+
   '<div class="lvscale"><span>Easier</span><span>Harder</span></div>'+
   '<p class="note lvnote" style="margin:2px 0 0"><b>'+lvNote(l)+'</b></p>'};
 const lvShow=(el,f)=>{const pc=el.closest('.pc');pc.querySelector('.lvr').value=lvOf(f);pc.querySelector('.lvnote').innerHTML='<b>'+lvNote(lvOf(f))+'</b>'};
@@ -565,7 +563,7 @@ function render(){
       add('button','btn',q.ok?'Keep going ➜':'Pass to '+(X()?nextSide().e+' ':'')+nextSide().n+' ➜').onclick=cont;
       const f=q.fid&&famP(q.fid);
       if(f){const r=add('div','nudge'),lab=document.createElement('span');lab.textContent='Next questions for '+f.name+':';r.appendChild(lab);
-        [['easier',-0.5],['harder',0.5]].forEach(([t,st])=>{const b=document.createElement('button');b.textContent=t;
+        [['easier',-1],['harder',1]].forEach(([t,st])=>{const b=document.createElement('button');b.textContent=t;
           b.onclick=()=>{f.level=clampLv(lvOf(f)+st);S.players.forEach(p=>{if(p.fid===f.id)p.lv=f.level});saveFamily();lab.textContent='✓ A bit '+t+' for '+f.name+' from now on.';r.querySelectorAll('button').forEach(x=>x.remove())};r.appendChild(b)})}}}
   else if(S.phase==='won'){pn.innerHTML=turn+'<div class="win">🏆'+(X()?sd.e:'')+'</div><p class="tap" style="font-size:24px;font-weight:700">'+(X()?'Merry Christmas! 🎄':'Well played!')+'</p>';
     const b=document.createElement('button');b.className='btn';b.textContent='Play again with the same '+(S.teams?'teams':'players');b.onclick=start;pn.appendChild(b)}
