@@ -262,20 +262,15 @@ const TILE=[];{let k=0;for(let i=0;i<NT;i++){const a=-Math.PI/2+i*2*Math.PI/NT,t
 // the one before with its topics moved on by one (HF, chosen so that no two neighbours share a topic). Presents or stars are
 // in the corners, teams start halfway along the sides, and the inner corners are roll again.
 const HUB='0,0',HS=30.5,HD=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]],HF={"4.0":0,"1.0":5,"2.1":4,"3.0":3,"3.1":2,"3.2":1,"4.1":1,"4.3":0},N={},HOMES=[];
-const hexAt=(id,d)=>{const[q,r]=id.split(',').map(Number);return(q+HD[d][0])+','+(r+HD[d][1])};
-{const put=(q,r,t,cat)=>{N[q+','+r]={id:q+','+r,x:BC+HS*Math.sqrt(3)*(q+r/2),y:BC+HS*1.5*r,t,cat}};put(0,0,'hub',null);
+{const put=(q,r,t,cat)=>{N[q+','+r]={id:q+','+r,at:[q,r],x:BC+HS*Math.sqrt(3)*(q+r/2),y:BC+HS*1.5*r,t,cat}};put(0,0,'hub',null);
   for(let k=1;k<=4;k++){let q=0,r=-k;for(let e=0;e<6;e++)for(let i=0;i<k;i++){
     const t=k===4&&i===0?'gift':k===4&&i===2?'start':k===2&&i===0?'again':'sq';if(t==='start')HOMES.push(q+','+r);
     put(q,r,t,t==='gift'||t==='sq'?(e+HF[k+'.'+i])%6:null);q+=HD[e][0];r+=HD[e][1]}}}
 const SPREAD={2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,3,4],6:[0,1,2,3,4,5]}; // which starting places to use, spread out evenly
-// Where a roll of n can end: straight on in any direction; at the edge, turn any way but straight back. With all
-// their presents or stars, a team can also stop at the centre on the way past.
-function targets(start,n,canHub){const out=new Set();
-  const go=(id,d,left)=>{if(id===HUB&&canHub)out.add(HUB);if(left===0){out.add(id);return}
-    if(N[hexAt(id,d)])return go(hexAt(id,d),d,left-1);
-    for(let e=0;e<6;e++)if(e!==d&&e!==(d+3)%6&&N[hexAt(id,e)])go(hexAt(id,e),e,left-1)};
-  for(let d=0;d<6;d++)if(N[hexAt(start,d)])go(hexAt(start,d),d,n-1);
-  out.delete(start);return[...out]}
+// Where a roll of n can end: any other hexagon up to n steps away, whichever way you go. The honeycomb dice only
+// goes up to 3 (diceMax): on a board this size, 4 to 6 would reach nearly everything.
+const targets=(start,n)=>{const a=N[start].at;return Object.values(N).filter(({at:b})=>{const q=a[0]-b[0],r=a[1]-b[1],d=Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r));return d>0&&d<=n}).map(x=>x.id)};
+const diceMax=()=>HONEY()?3:6;
 const tileAt=p=>HONEY()?N[p]:TILE[p];
 const allIn=k=>S.wd[k].length>=S.cfg.goal;
 
@@ -351,6 +346,7 @@ function savedGame(){try{const g=JSON.parse(localStorage.getItem(GAME_KEY)||'nul
   return s&&s.v===fresh().v&&s.phase!=='setup'&&s.phase!=='won'&&s.sides.length>1&&s.players.length&&s.cfg&&s.sides.every((x,k)=>Array.isArray(s.wd[k]))?g:null}catch(e){return null}}
 function resumeGame(d){const was=S;S=d;busy=false;
   try{S.players.forEach(p=>{const f=famP(p.fid);if(f){p.n=f.name;p.lv=lvOf(f)}});S.sides.forEach(x=>{if(x.m.length===1)x.n=S.players[x.m[0]].n});
+    if(S.phase==='move'){S.die=Math.min(S.die,diceMax());S.tg=targets(S.pos[S.turn],S.die)} // in case the rules changed since it was saved
     if(S.phase==='moving'){if(S.dest!=null)S.pos[S.turn]=S.dest;S.dest=null;land()}else render();return true} // finish a move that was cut short
   catch(e){dropGame();S=was||fresh();S.phase='setup';S.q=null;return false}}
 function applyStyle(){document.body.dataset.style=S.cfg.style;$('ttl').textContent=X()?'Family Christmas Trivia':'Family Trivia'}
@@ -415,7 +411,7 @@ function renderSetup(){clearDrag();
    '<div class="lab">Questions for children 5–8</div>'+seg('bigQ',[['mc','Multiple choice'],['open','Say the answer']],'two')+
    '<div class="lab">Questions for children under 5</div>'+seg('kidQ',[['mc','Multiple choice'],['open','Say the answer']],'two')+
    '<p class="note">'+(cf.adultQ==='open'||cf.kidQ==='open'||cf.bigQ==='open'?'Say the answer: there are no options to choose from. Someone on another team taps Show answer, then Right or Wrong. ':'')+
-     (cf.layout==='cards'?'Real board: play on your own board with your own pieces and dice. On your turn, say whether it is a normal, '+PRZ()+' or final square, then tap its colour; the game counts '+PRZ()+'s for you.':cf.layout==='honey'?'Honeycomb: roll, then tap a glowing hexagon to move there. You move in a straight line, and turn when you reach the edge. Win '+PRZ()+'s in the corners, then get to the centre for the final question.':'Circle: pieces move round the track by themselves. Collect your '+PRZ()+'s, then answer a final question.')+'</p></div>'+
+     (cf.layout==='cards'?'Real board: play on your own board with your own pieces and dice. On your turn, say whether it is a normal, '+PRZ()+' or final square, then tap its colour; the game counts '+PRZ()+'s for you.':cf.layout==='honey'?'Honeycomb: roll 1, 2 or 3, then move up to that many hexagons, any way you like. Win '+PRZ()+'s in the corners, then get to the centre for the final question.':'Circle: pieces move round the track by themselves. Collect your '+PRZ()+'s, then answer a final question.')+'</p></div>'+
    '<div class="pc"><b style="font-size:19px">Questions</b><p class="note" style="margin:6px 0 0">Each player gets questions from around their level, never-asked ones first, then the ones asked longest ago. Never asked yet: <b>'+ql+' of '+qt+'</b> questions.'+(SYNC==='shared'?(DB&&DB.http?' This record is kept on the computer running the game, so every device that opens it shares it.':' This record is saved with the game, so it works on any phone or laptop.'):SYNC==='device'?' This record is kept in this browser, on this device.':' The shared record could not be reached just now, so this device\'s own record is being used.')+'</p>'+
    '<button class="link" id="forget" style="margin-top:4px">Start the questions again from the beginning</button></div>'+
    '<p class="note" id="err" style="color:var(--red)"></p><button class="btn" id="go">Start the game</button>';
@@ -482,11 +478,11 @@ function start(){clearDrag();
 
 // ---------- game actions ----------
 let busy=false;
-function roll(){if(S.phase!=='roll'||busy)return;busy=true;S.flash='';S.die=1+rnd(6);const g=S;
+function roll(){if(S.phase!=='roll'||busy)return;busy=true;S.flash='';S.die=1+rnd(diceMax());const g=S;
   const d=document.querySelector('.dice');let n=0;d.classList.remove('go');d.classList.add('spin');
-  const tick=setInterval(()=>{d.innerHTML=face(1+rnd(6));if(++n>=7){clearInterval(tick);d.innerHTML=face(S.die);setTimeout(()=>{if(S===g&&S.phase==='roll')afterRoll()},300)}},80)}
+  const tick=setInterval(()=>{d.innerHTML=face(1+rnd(diceMax()));if(++n>=7){clearInterval(tick);d.innerHTML=face(S.die);setTimeout(()=>{if(S===g&&S.phase==='roll')afterRoll()},300)}},80)}
 function afterRoll(){
-  if(HONEY()){busy=false;S.tg=targets(S.pos[S.turn],S.die,allIn(S.turn));S.phase='move';render();return}
+  if(HONEY()){busy=false;S.tg=targets(S.pos[S.turn],S.die);S.phase='move';render();return}
   S.phase='moving';S.left=S.die;S.dest=(S.pos[S.turn]+S.die)%NT;render();later(step,900)}
 // Runs the next bit of a move, unless the game was left meanwhile.
 function later(f,ms){const g=S;setTimeout(()=>{if(S===g&&S.phase==='moving')f()},ms)}
@@ -545,7 +541,7 @@ function renderCards(pn,sd){
 const DOTS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const face=n=>[...Array(9)].map((_,i)=>'<i class="'+(DOTS[n].includes(i)?'d':'')+'"></i>').join('');
 const mascot=(s,sz)=>'<span class="mas" style="background:'+s.c+(sz?';width:'+sz+'px;height:'+sz+'px;font-size:'+sz*.6+'px':'')+';color:#fff;font-weight:700">'+(X()?s.e:esc(ini(s.n)))+'</span>';
-function rulesHTML(){if(CARDS())return '<summary>How to play</summary><ol><li>Play on your own board with your own pieces and dice.</li><li>On your turn, check the right team is picked, then tap the colour of the square you landed on.</li><li>If it is a '+PRZ()+' square or the final question, tap that first, so the game can count '+PRZ()+'s'+(S.cfg.ramp?' and make that team\'s questions harder':'')+'.</li><li>Answer the question. Right: roll again. Wrong: the game moves on to the next team for you.</li><li>Each question names the player it is for. To give it to someone else on the team, tap their name: they get a question at their own level. Under 9s answer on their own.</li></ol>';const w=HONEY(),P=PRZ(),sq=w?'hexagon':'square';return '<summary>How to play</summary><ol><li>Tap the dice. '+(w?'Then tap a glowing hexagon to move your piece there. You go in a straight line, any way you like, and turn when you reach the edge.':'Your piece moves round the track by itself.')+'</li>'+
+function rulesHTML(){if(CARDS())return '<summary>How to play</summary><ol><li>Play on your own board with your own pieces and dice.</li><li>On your turn, check the right team is picked, then tap the colour of the square you landed on.</li><li>If it is a '+PRZ()+' square or the final question, tap that first, so the game can count '+PRZ()+'s'+(S.cfg.ramp?' and make that team\'s questions harder':'')+'.</li><li>Answer the question. Right: roll again. Wrong: the game moves on to the next team for you.</li><li>Each question names the player it is for. To give it to someone else on the team, tap their name: they get a question at their own level. Under 9s answer on their own.</li></ol>';const w=HONEY(),P=PRZ(),sq=w?'hexagon':'square';return '<summary>How to play</summary><ol><li>Tap the dice. '+(w?'It goes from 1 to 3: move up to that many hexagons, any way you like, by tapping one that glows.':'Your piece moves round the track by itself.')+'</li>'+
   '<li>The colour and picture on the '+sq+' you land on is the topic of your question. Right answer: roll again. Wrong answer: next '+(S.teams?'team':'player')+'\'s go.</li>'+
   '<li>Land on a '+(X()?'🎁':'★')+' '+sq+' and answer right to win that '+P+'.</li>'+
   '<li>'+(w?'Win '+S.cfg.goal+' different '+P+'s, then land on the centre. Everyone else picks the topic for your final question.':'Win '+S.cfg.goal+' different '+P+'s, then answer one final question (everyone else picks the topic) to win.')+'</li>'+
@@ -566,7 +562,7 @@ function render(){
   if(S.phase==='roll'||S.phase==='moving'||S.phase==='move'){
     pn.innerHTML=steps+turn+(S.flash?'<div class="flash">'+esc(S.flash)+'</div>':'')+
       '<button class="dice'+(S.phase==='roll'?' go':'')+'" aria-label="Roll the dice"'+(S.phase==='roll'?'':' disabled')+'>'+face(S.die)+'</button>'+
-      '<p class="tap">'+(S.phase==='roll'?'👆 Tap the dice to roll!':S.phase==='move'?'You rolled '+S.die+'. Tap a <b>glowing hexagon</b> on the board to move there.':'Moving '+S.die+' square'+(S.die>1?'s':'')+'…')+'</p>';
+      '<p class="tap">'+(S.phase==='roll'?'👆 Tap the dice to roll!':S.phase==='move'?'You rolled '+S.die+'. Move '+(S.die>1?'up to '+S.die+' hexagons':'1 hexagon')+', any way you like: tap a <b>glowing hexagon</b>.':'Moving '+S.die+' square'+(S.die>1?'s':'')+'…')+'</p>';
     pn.querySelector('.dice').onclick=roll}
   else if(S.phase==='choose'||S.phase==='pick'){
     pn.innerHTML=steps+turn+'<div class="flash"></div><div class="cats">'+C.map((c,i)=>'<button class="cat" data-c="'+i+'" style="background:'+c.c+'">'+CI[i]+' '+c.n+'</button>').join('')+'</div>';
