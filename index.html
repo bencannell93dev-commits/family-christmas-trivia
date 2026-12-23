@@ -341,6 +341,18 @@ const sx=()=>'s';
 const me=()=>S.sides[S.turn],nextSide=()=>S.sides[(S.turn+1)%S.sides.length];
 const tName=t=>t.cn;
 window.claude?.hot?.snapshot?.(()=>S);
+// ---------- game in progress ----------
+// Saved in this browser at every redraw, so a reload or a closed tab loses nothing. A game left less than
+// RESUME ago carries on by itself; an older one, or one left through "Change players", is offered on the setup screen.
+const GAME_KEY='family-trivia-game',RESUME=6*3600e3;
+const dropGame=()=>{try{localStorage.removeItem(GAME_KEY)}catch(e){}};
+const saveGame=()=>{if(S.phase==='won'){dropGame();return}try{localStorage.setItem(GAME_KEY,JSON.stringify({t:Date.now(),s:S}))}catch(e){}};
+function savedGame(){try{const g=JSON.parse(localStorage.getItem(GAME_KEY)||'null'),s=g&&g.s;
+  return s&&s.v===fresh().v&&s.phase!=='setup'&&s.phase!=='won'&&s.sides.length>1&&s.players.length&&s.cfg&&s.sides.every((x,k)=>Array.isArray(s.wd[k]))?g:null}catch(e){return null}}
+function resumeGame(d){const was=S;S=d;busy=false;
+  try{S.players.forEach(p=>{const f=famP(p.fid);if(f){p.n=f.name;p.lv=lvOf(f)}});S.sides.forEach(x=>{if(x.m.length===1)x.n=S.players[x.m[0]].n});
+    if(S.phase==='moving'){if(S.dest!=null)S.pos[S.turn]=S.dest;S.dest=null;land()}else render();return true} // finish a move that was cut short
+  catch(e){dropGame();S=was||fresh();S.phase='setup';S.q=null;return false}}
 function applyStyle(){document.body.dataset.style=S.cfg.style;$('ttl').textContent=X()?'Family Christmas Trivia':'Family Trivia'}
 
 // ---------- setup screen ----------
@@ -375,7 +387,9 @@ function renderSetup(){clearDrag();
   if(VIEW==='family'){renderFamily();return}
   const cf=S.cfg;syncPlayers();
   const chip=(f,c)=>'<button class="chip" data-mv="'+f.id+'"'+(c?' style="border-color:'+c+'"':'')+'>'+esc(f.name)+'</button>'; // levels stay off this screen
-  let h='<div class="pc"><div class="lab" style="margin-top:0">Number of teams</div><div class="seg five">'+[2,3,4,5,6].map(n=>'<button data-nt="'+n+'" class="'+(S.nt===n?'on':'')+'">'+n+'</button>').join('')+'</div>'+
+  const sg=savedGame();
+  let h=(sg?'<div class="pc" style="border-color:var(--red)"><b style="font-size:19px">You have a game in progress</b><p class="note" style="margin:6px 0 10px">'+sg.s.sides.map((x,k)=>esc(x.n)+' '+(sg.s.cfg.style==='xmas'?'🎁':'★')+' '+sg.s.wd[k].length).join(' · ')+'. Starting a new game replaces it.</p><button class="btn" id="resume" style="margin-top:0">Carry on with this game</button></div>':'')+
+   '<div class="pc"><div class="lab" style="margin-top:0">Number of teams</div><div class="seg five">'+[2,3,4,5,6].map(n=>'<button data-nt="'+n+'" class="'+(S.nt===n?'on':'')+'">'+n+'</button>').join('')+'</div>'+
    '<p class="note">To play on your own, make a team of one: it then uses your name. Each question is for one player on the team, pitched at their level. Players take turns, with a few extra for children under 9, and you can swap to someone else on any question. Children under 9 answer theirs on their own; for older players the whole team can help.</p></div>';
   if(!FAM.people.length)h+='<div class="pc"><b style="font-size:19px">Family</b><p class="note" style="margin:6px 0 0">Nobody in the family yet. Add everyone who might play, then put them into teams here.</p><button class="btn" id="editfam">Add your family</button></div>';
   else{
@@ -453,6 +467,7 @@ $('setup').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(b.id==='editfam'){VIEW='family';renderSetup();window.scrollTo({top:0});return}
   else if(b.id==='famdone'){if(NEWP.name.trim())addPerson();VIEW='teams';renderSetup();window.scrollTo({top:0});return}
   else if(b.id==='forget'){if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to confirm: every question counts as never asked';return}resetPlayed().then(renderSetup);return}
+  else if(b.id==='resume'){const g=savedGame();if(!g||!resumeGame(g.s)){renderSetup();return}window.scrollTo({top:0});return}
   else if(b.id==='go'){start();return}
   else return;
   renderSetup()});
@@ -467,13 +482,15 @@ function start(){clearDrag();
 
 // ---------- game actions ----------
 let busy=false;
-function roll(){if(S.phase!=='roll'||busy)return;busy=true;S.flash='';S.die=1+rnd(6);
+function roll(){if(S.phase!=='roll'||busy)return;busy=true;S.flash='';S.die=1+rnd(6);const g=S;
   const d=document.querySelector('.dice');let n=0;d.classList.remove('go');d.classList.add('spin');
-  const tick=setInterval(()=>{d.innerHTML=face(1+rnd(6));if(++n>=7){clearInterval(tick);d.innerHTML=face(S.die);setTimeout(afterRoll,300)}},80)}
+  const tick=setInterval(()=>{d.innerHTML=face(1+rnd(6));if(++n>=7){clearInterval(tick);d.innerHTML=face(S.die);setTimeout(()=>{if(S===g&&S.phase==='roll')afterRoll()},300)}},80)}
 function afterRoll(){
   if(HONEY()){busy=false;S.tg=targets(S.pos[S.turn],S.die,allIn(S.turn));S.phase='move';render();return}
-  S.phase='moving';S.left=S.die;S.dest=(S.pos[S.turn]+S.die)%NT;render();setTimeout(step,900)}
-function step(){S.pos[S.turn]=(S.pos[S.turn]+1)%NT;S.left--;render();if(S.left>0)setTimeout(step,380);else setTimeout(()=>{S.dest=null;land()},600)}
+  S.phase='moving';S.left=S.die;S.dest=(S.pos[S.turn]+S.die)%NT;render();later(step,900)}
+// Runs the next bit of a move, unless the game was left meanwhile.
+function later(f,ms){const g=S;setTimeout(()=>{if(S===g&&S.phase==='moving')f()},ms)}
+function step(){S.pos[S.turn]=(S.pos[S.turn]+1)%NT;S.left--;render();if(S.left>0)later(step,380);else later(()=>{S.dest=null;land()},600)}
 function move(id){if(S.phase!=='move'||!S.tg.includes(id))return;S.pos[S.turn]=id;S.tg=[];land()}
 function land(){busy=false;const t=tileAt(S.pos[S.turn]);
   if(t.t==='again'){S.phase='roll';S.flash='🎲 Roll again!';render()}
@@ -535,6 +552,7 @@ function rulesHTML(){if(CARDS())return '<summary>How to play</summary><ol><li>Pl
   '<li>🎲 '+sq+'s: roll again. '+(w?'Start, or the centre before you have all your '+P+'s':'⭐ Start')+': pick any topic. Questions with a yellow 🧸 banner are for the little ones only.</li></ol>'}
 function render(){
   if(S.phase==='setup'){renderSetup();return}
+  saveGame();
   applyStyle();$('setup').hidden=true;$('game').hidden=false;$('rules').innerHTML=rulesHTML();
   $('score').innerHTML=S.sides.map((s,k)=>{const now=k===S.turn&&S.phase!=='won';return '<div class="sp'+(now?' now':'')+'" style="'+(now?'border-color:'+s.c:'')+'">'+mascot(s)+'<div style="min-width:0;flex:1"><b style="color:'+s.c+'">'+esc(s.n)+'</b>'+
     (s.m.length>1?'<small>'+esc(s.m.map(i=>S.players[i].n).join(', '))+'</small>':'')+
@@ -606,9 +624,10 @@ $('back').onclick=()=>{lvPanel(false);busy=false;S.phase='setup';S.q=null;render
 window.__game=()=>S;
 const boot=d=>{if(d&&d.v===9&&d.players&&d.cfg){d.players.forEach(p=>{if(p.lv==null)p.lv=p.kid?0:1});d.cfg.bigQ=d.cfg.bigQ||'mc';d.v=10}
   if(d&&d.v===10&&d.players&&d.cfg){d.cfg.tries=1;d.v=11}
-  S=(d&&d.v===12&&d.players&&d.cfg)?d:fresh();
+  const ok=d&&d.v===12&&d.players&&d.cfg,sg=ok?null:savedGame();S=ok?d:fresh();
   if(!FAM.people.length)VIEW='family';
-  if(S.phase==='moving'){S.dest=null;render();land();return}render()};
+  if(sg&&Date.now()-sg.t<RESUME&&resumeGame(sg.s))return;
+  if(S.phase==='moving'){resumeGame(S);return}render()};
 const go=()=>window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 $('setup').innerHTML='<p class="tap">Loading questions…</p>';
 loadQ().then(()=>Promise.all([loadPlayed(),loadFamily()])).then(go).catch(e=>{$('setup').innerHTML='<p class="tap">Sorry, the questions could not be loaded. Try reloading the page.</p>'});
