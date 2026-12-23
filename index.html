@@ -38,7 +38,7 @@ main{max-width:600px;margin:0 auto;padding:14px 12px 48px}
 .nm.wide{width:100%;box-sizing:border-box}
 .lvrow{margin-top:10px}.lvr{flex:1;accent-color:var(--pine);min-height:44px}.step{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;width:44px;height:44px;font-size:22px;cursor:pointer}
 .lvscale{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);padding:0 52px}
-.nudge{margin-top:14px;font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}.nudge button{background:none;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:4px 12px;cursor:pointer;font-size:13px;min-height:32px}.pc.team{border-left-width:8px;transition:background .12s,box-shadow .12s}
+.nudge{margin-top:14px;font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}.nudge.swap{margin-top:8px;justify-content:flex-start}.nudge.swap button{color:var(--ink);font-size:15px;min-height:40px;padding:6px 14px}.nudge button{background:none;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:4px 12px;cursor:pointer;font-size:13px;min-height:32px}.pc.team{border-left-width:8px;transition:background .12s,box-shadow .12s}
 .pc.team.dropon{background:var(--bg);box-shadow:0 0 0 3px var(--pine) inset}
 [data-mv]{touch-action:none;user-select:none;-webkit-user-select:none}
 .chip.dragging{opacity:.3}
@@ -364,13 +364,13 @@ function renderFamily(){
    '<p class="note" id="newerr" style="color:var(--red);margin:6px 0 0"></p></div>';
   h+='<p class="note" id="famerr" style="color:var(--red)">'+esc(famErr)+'</p><button class="btn" id="famdone">Done: pick the teams</button>';
   $('setup').innerHTML=h}
-function renderSetup(){
+function renderSetup(){clearDrag();
   applyStyle();$('setup').hidden=false;$('game').hidden=true;
   if(VIEW==='family'){renderFamily();return}
   const cf=S.cfg;syncPlayers();
   const chip=(f,c)=>'<button class="chip" data-mv="'+f.id+'"'+(c?' style="border-color:'+c+'"':'')+'>'+esc(f.name)+'</button>'; // levels stay off this screen
   let h='<div class="pc"><div class="lab" style="margin-top:0">Number of teams</div><div class="seg five">'+[2,3,4,5,6].map(n=>'<button data-nt="'+n+'" class="'+(S.nt===n?'on':'')+'">'+n+'</button>').join('')+'</div>'+
-   '<p class="note">To play on your own, make a team of one: it then uses your name. Each question is for one player on the team, picked at random and pitched at their level. Children under 9 answer theirs on their own; for older players the whole team can help.</p></div>';
+   '<p class="note">To play on your own, make a team of one: it then uses your name. Each question is for one player on the team, pitched at their level. Players take turns, with a few extra for children under 9, and you can swap to someone else on any question. Children under 9 answer theirs on their own; for older players the whole team can help.</p></div>';
   if(!FAM.people.length)h+='<div class="pc"><b style="font-size:19px">Family</b><p class="note" style="margin:6px 0 0">Nobody in the family yet. Add everyone who might play, then put them into teams here.</p><button class="btn" id="editfam">Add your family</button></div>';
   else{
    h+='<div class="pc"><div class="row"><div style="flex:1"><b style="font-size:19px">Family</b><p class="note" style="margin:4px 0 0">'+FAM.people.length+' saved. '+famNote()+'</p></div><button class="chip" id="editfam">Edit family ›</button></div>'+
@@ -417,11 +417,13 @@ function placePlayer(fid,team){const f=famP(fid),i=S.players.findIndex(p=>p.fid=
   if(S.players.length>=MAXP){teamMsg='Up to '+MAXP+' players: move someone to Not playing first.';return}
   S.players.push({n:f.name,lv:lvOf(f),team,fid})}
 // Drag a name chip onto a team (or Not playing). Pointer events, so it works with a mouse and with a finger;
-// a press that hardly moves is still a tap, handled by the click below.
+// a press that hardly moves is still a tap, handled by the click below. Only the first finger drags, and
+// clearDrag() runs whenever the screen redraws, so the floating copy of the name can never be left behind.
 let drag=null,dragDone=false;
-$('setup').addEventListener('pointerdown',e=>{const c=e.target.closest('[data-mv]');if(!c||e.button>0)return;
-  drag={id:c.dataset.mv,c,x:e.clientX,y:e.clientY,on:false,ghost:null,over:null};c.setPointerCapture(e.pointerId)});
-$('setup').addEventListener('pointermove',e=>{if(!drag)return;
+function clearDrag(){const d=drag;drag=null;if(!d||!d.on)return;d.ghost.remove();d.c.classList.remove('dragging');d.over?.classList.remove('dropon')}
+$('setup').addEventListener('pointerdown',e=>{if(!e.isPrimary)return;clearDrag();const c=e.target.closest('[data-mv]');if(!c||e.button>0)return;
+  drag={id:c.dataset.mv,pid:e.pointerId,c,x:e.clientX,y:e.clientY,on:false,ghost:null,over:null};c.setPointerCapture(e.pointerId)});
+document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pid)return;
   if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.on=true;
     const r=drag.c.getBoundingClientRect(),g=drag.c.cloneNode(true);g.className='chip ghost';g.style.width=r.width+'px';
     document.body.appendChild(g);drag.ghost=g;drag.dx=drag.x-r.left;drag.dy=drag.y-r.top;drag.c.classList.add('dragging')}
@@ -429,10 +431,10 @@ $('setup').addEventListener('pointermove',e=>{if(!drag)return;
   const z=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop]');
   if(z!==drag.over){drag.over?.classList.remove('dropon');z?.classList.add('dropon');drag.over=z}
   if(e.clientY<70)window.scrollBy(0,-12);else if(e.clientY>window.innerHeight-70)window.scrollBy(0,12)});
-const endDrag=e=>{if(!drag)return;const d=drag;drag=null;if(!d.on)return;
-  d.ghost.remove();d.c.classList.remove('dragging');d.over?.classList.remove('dropon');dragDone=true;setTimeout(()=>dragDone=false,0);
+const endDrag=e=>{if(!drag||e.pointerId!==drag.pid)return;const d=drag;clearDrag();if(!d.on)return;
+  dragDone=true;setTimeout(()=>dragDone=false,0);
   if(e.type==='pointerup'&&d.over){teamMsg='';const t=d.over.dataset.drop;placePlayer(d.id,t==='out'?'out':+t);renderSetup()}};
-$('setup').addEventListener('pointerup',endDrag);$('setup').addEventListener('pointercancel',endDrag);
+document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 $('setup').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(dragDone&&d.mv!==undefined)return;teamMsg='';
   if(d.nt!==undefined){S.nt=+d.nt;S.players.forEach(x=>{if(x.team>=S.nt)x.team=x.team%S.nt})}
   else if(d.fl!==undefined){const f=famP(d.fl);if(!f)return;f.level=clampLv(lvOf(f)+(+d.step));if(f===NEWP){lvShow(b,f);return}saveFamily()}
@@ -448,13 +450,13 @@ $('setup').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(b.id==='go'){start();return}
   else return;
   renderSetup()});
-function start(){
+function start(){clearDrag();
   if(DB&&DB.http)loadPlayed(); // pick up questions asked on other devices since this page loaded
   syncPlayers();S.teams=true;
   S.sides=TEAMS.slice(0,S.nt).map((t,k)=>{const m=S.players.map((p,i)=>p.team===k?i:-1).filter(i=>i>=0);return{n:m.length===1?S.players[m[0]].n:t.cn,e:t.e,c:t.c,m}}).filter(s=>s.m.length);
   if(S.sides.length<2){$('err').textContent='You need at least two teams with players in them.';return}
   FAM.lineup=S.players.map(p=>({id:p.fid,team:p.team}));FAM.nt=S.nt;saveFamily();
-  S.pos=S.sides.map(()=>WHEEL()?'h':0);S.wd=S.sides.map(()=>[]);S.turn=0;S.phase=CARDS()?'cards':'roll';S.q=null;S.die=1;S.flash='';S.tg=[];S.dest=null;
+  S.pos=S.sides.map(()=>WHEEL()?'h':0);S.wd=S.sides.map(()=>[]);S.had={};S.turn=0;S.phase=CARDS()?'cards':'roll';S.q=null;S.die=1;S.flash='';S.tg=[];S.dest=null;
   render();window.scrollTo({top:0})}
 
 // ---------- game actions ----------
@@ -474,12 +476,21 @@ function land(){busy=false;const t=tileAt(S.pos[S.turn]);
   else ask(t.cat,t.t==='gift',false)}
 // Each question is for one team member, picked at random, at their level (plus half a year per present won when
 // the "harder as teams win" setting is on). Under 9 they answer alone. Everyone gets one guess.
-function ask(cat,hq,final){const sd=me(),pl=S.players[sd.m[rnd(sd.m.length)]],b=band(pl.lv),kid=b===0;
-  const boost=S.cfg.ramp?0.5*(S.wd[S.turn].length+(final?1:0)):0,q=nextQ(pl.lv+boost,cat);
-  const who=sd.m.length<2?'':pl.n,open=(kid?S.cfg.kidQ:b===2?S.cfg.bigQ:S.cfg.adultQ)==='open';
-  S.q={cat,hq,final,t:q[0],opts:shuffle(q[1]),right:q[1][0],fact:q[2]||'',pic:q[3]||'',tries:[],little:kid,band:b,fid:pl.fid,who,open,shown:false,done:false,ok:false,note:''};
+// Who on the team is asked: whoever is furthest behind their share this game (ties at random), where under 9s
+// get three questions for every two an older player gets.
+function pickPlayer(sd){const had=S.had||(S.had={}),ps=sd.m.map(i=>S.players[i]),due=p=>(had[p.fid]||0)/(band(p.lv)===1?1:1.5),lo=Math.min(...ps.map(due));
+  const c=ps.filter(p=>due(p)<=lo+1e-9),pl=c[rnd(c.length)];had[pl.fid]=(had[pl.fid]||0)+1;return pl}
+function ask(cat,hq,final){S.q=makeQ(pickPlayer(me()),cat,hq,final);S.q.alts={};
   S.phase='q';render();
   setTimeout(()=>$('panel').scrollIntoView({behavior:'smooth',block:'start'}),60)}
+// Give the turn to a teammate, with a question at their own level. Swapping back brings back the same question,
+// so nobody can fish for an easier one. A swap is an extra: it doesn't change whose turn comes next.
+function swapTo(fid){const q=S.q,pl=S.players.find(p=>p.fid===fid);if(!pl||!q||q.done||q.shown||S.phase!=='q')return;
+  const alts=q.alts||{};delete q.alts;alts[q.fid]=q;S.q=alts[fid]||makeQ(pl,q.cat,q.hq,q.final);S.q.alts=alts;delete alts[fid];render()}
+function makeQ(pl,cat,hq,final){const sd=me(),b=band(pl.lv),kid=b===0;
+  const boost=S.cfg.ramp?0.5*(S.wd[S.turn].length+(final?1:0)):0,q=nextQ(pl.lv+boost,cat);
+  const who=sd.m.length<2?'':pl.n,open=(kid?S.cfg.kidQ:b===2?S.cfg.bigQ:S.cfg.adultQ)==='open';
+  return{cat,hq,final,t:q[0],opts:shuffle(q[1]),right:q[1][0],fact:q[2]||'',pic:q[3]||'',tries:[],little:kid,band:b,fid:pl.fid,who,open,shown:false,done:false,ok:false,note:''}}
 function answer(k){const q=S.q;if(q.done||q.tries.includes(k))return;q.tries.push(k);const ok=q.opts[k]===q.right;
   judge(ok)}
 function judge(ok){const q=S.q;q.done=true;q.ok=ok;q.shown=true;
@@ -511,7 +522,7 @@ function renderCards(pn,sd){
 const DOTS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const face=n=>[...Array(9)].map((_,i)=>'<i class="'+(DOTS[n].includes(i)?'d':'')+'"></i>').join('');
 const mascot=(s,sz)=>'<span class="mas" style="background:'+s.c+(sz?';width:'+sz+'px;height:'+sz+'px;font-size:'+sz*.6+'px':'')+';color:#fff;font-weight:700">'+(X()?s.e:esc(ini(s.n)))+'</span>';
-function rulesHTML(){if(CARDS())return '<summary>How to play</summary><ol><li>Play on your own board with your own pieces and dice.</li><li>On your turn, check the right team is picked, then tap the colour of the square you landed on.</li><li>If it is a '+PRZ()+' square or the final question, tap that first, so the game can count '+PRZ()+'s'+(S.cfg.ramp?' and make that team\'s questions harder':'')+'.</li><li>Answer the question. Right: roll again. Wrong: the game moves on to the next team for you.</li><li>Each question names the player it is for. Under 9s answer on their own.</li></ol>';const w=WHEEL(),P=PRZ();return '<summary>How to play</summary><ol><li>Tap the dice. '+(w?'Then tap one of the glowing squares to move your piece there.':'Your piece moves round the track by itself.')+'</li>'+
+function rulesHTML(){if(CARDS())return '<summary>How to play</summary><ol><li>Play on your own board with your own pieces and dice.</li><li>On your turn, check the right team is picked, then tap the colour of the square you landed on.</li><li>If it is a '+PRZ()+' square or the final question, tap that first, so the game can count '+PRZ()+'s'+(S.cfg.ramp?' and make that team\'s questions harder':'')+'.</li><li>Answer the question. Right: roll again. Wrong: the game moves on to the next team for you.</li><li>Each question names the player it is for. To give it to someone else on the team, tap their name: they get a question at their own level. Under 9s answer on their own.</li></ol>';const w=WHEEL(),P=PRZ();return '<summary>How to play</summary><ol><li>Tap the dice. '+(w?'Then tap one of the glowing squares to move your piece there.':'Your piece moves round the track by itself.')+'</li>'+
   '<li>The colour and picture on the square you land on is the topic of your question. Right answer: roll again. Wrong answer: next '+(S.teams?'team':'player')+'\'s go.</li>'+
   '<li>Land on a '+(X()?'🎁':'★')+' square and answer right to win that '+P+'.</li>'+
   '<li>'+(w?'Win '+S.cfg.goal+' different '+P+'s, then land on the centre. Everyone else picks the topic for your final question.':'Win '+S.cfg.goal+' different '+P+'s, then answer one final question (everyone else picks the topic) to win.')+'</li>'+
@@ -541,8 +552,9 @@ function render(){
   else if(S.phase==='q'||S.phase==='res'){
     const q=S.q,c=C[q.cat],reveal=q.done||(q.open&&q.shown);if(q.little)pn.className='big';
     pn.innerHTML=(CARDS()?'':steps)+'<div class="hd" style="background:'+c.c+'"><span>'+CI[q.cat]+' '+c.n+(q.hq?' · '+(X()?'🎁':'★')+' for a '+PRZ()+'!':'')+(q.final?' · 🏆 FINAL':'')+'</span><span>'+(X()?sd.e+' ':'')+esc(sd.n)+'</span></div>'+
-      (q.who?'<div class="who '+(q.band===0?'kid':q.band===2?'k7':'')+'"></div>':'')+(q.pic?'<div class="pic '+(reveal?'':q.pic[0])+'"></div>':'')+'<div class="q"></div>';
+      (q.who?'<div class="who '+(q.band===0?'kid':q.band===2?'k7':'')+'"></div>'+(S.phase==='q'&&!q.shown?'<div class="nudge swap"><span>Ask someone else:</span></div>':''):'')+(q.pic?'<div class="pic '+(reveal?'':q.pic[0])+'"></div>':'')+'<div class="q"></div>';
     if(q.who)pn.querySelector('.who').textContent=q.band===0?'🧸 Just for '+q.who+'! Nobody else can answer this one':q.band===2?'🎒 Just for '+q.who+'! Nobody else can answer this one':'For '+q.who+': the whole team can help';
+    const sw=pn.querySelector('.swap');if(sw)sd.m.map(i=>S.players[i]).filter(p=>p.fid!==q.fid).forEach(p=>{const b=document.createElement('button');b.textContent=p.n;b.onclick=()=>swapTo(p.fid);sw.appendChild(b)});
     if(q.pic){const t=q.pic[0],v=q.pic.slice(2),el=pn.querySelector('.pic');if(t==='f')el.innerHTML=FLAG[v]||'';else{const sp=document.createElement('span');sp.textContent=v;el.appendChild(sp)}}
     pn.querySelector('.q').textContent=q.t;
     const add=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;pn.appendChild(e);return e};
