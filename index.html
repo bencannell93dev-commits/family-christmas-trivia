@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Family Christmas Trivia</title>
-<meta name="claude:search" content="A family trivia board game in the style of Trivial Pursuit, played on one phone, tablet or big screen, solo or in teams. Each question goes to one player and is pitched at their own difficulty level, from toddler to hard adult. Choose a simple circle track or a Trivial Pursuit style wheel, a Christmas or classic look, and multiple choice or open answers. Questions don't repeat until those near each player's level are used up.">
+<meta name="claude:search" content="A family trivia board game, played on one phone, tablet or big screen, solo or in teams. Each question goes to one player and is pitched at their own difficulty level, from toddler to hard adult. Choose a simple circle track or a honeycomb board, a Christmas or classic look, and multiple choice or open answers. Questions don't repeat until those near each player's level are used up.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -67,7 +67,7 @@ main{max-width:600px;margin:0 auto;padding:14px 12px 48px}
 .gifts em{font-style:normal;font-size:13px;color:var(--mut);margin-left:3px}
 .board{width:100%;height:auto;display:block}
 body[data-style=classic]{--hdr:#23395d}
-.pie{width:30px;height:30px;flex:none}
+
 .answer{font-size:26px;font-weight:700;background:#2e9e5722;border:2px solid #2e9e57;border-radius:14px;padding:14px 16px;margin:8px 0}
 .judge{display:grid;grid-template-columns:1fr 1fr;gap:10px}.judge .btn{margin-top:0}.btn.no{background:#b3202a}
 .tg{cursor:pointer}
@@ -143,7 +143,7 @@ body[data-style=classic]{--hdr:#23395d}
 <script>
 {
 // ---------- question banks (correct answer always first; options are shuffled when shown) ----------
-const C=[{n:'World & Places',c:'#2f6fd6'},{n:'TV, Film & Music',c:'#d6368f'},{n:'History',c:'#c98f00'},{n:'Stories & Art',c:'#8a5a2b'},{n:'Animals & Science',c:'#2e9e57'},{n:'Sport & Games',c:'#e8691f'}];
+const C=[{n:'World & Places',c:'#0f8488'},{n:'TV, Film & Music',c:'#6f45c9'},{n:'History',c:'#b3284a'},{n:'Stories & Art',c:'#b8860b'},{n:'Animals & Science',c:'#dd5f1c'},{n:'Sport & Games',c:'#2b6fcf'}];
 // Questions live in questions/ beside this page, one file per topic (listed in questions/index.json), so new
 // ones can be added without touching the game. Each has an age: 3–17 by the youngest age most children could
 // answer it, 18 for adults, 19–20 for hard adult questions. Q[topic] holds [q, [right, ...wrong], fact, pic, tags, age].
@@ -173,9 +173,9 @@ const plain=t=>t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}
 // ---------- settings ----------
 const DEF={layout:'circle',style:'xmas',kidQ:'mc',bigQ:'mc',adultQ:'mc',goal:3,ramp:0};
 const X=()=>S.cfg.style==='xmas';
-const PRZ=()=>X()?'present':'wedge';
+const PRZ=()=>X()?'present':'star';
 const CI=['🌍','🎬','🏰','📚','🐾','⚽'];
-const WHEEL=()=>S.cfg.layout==='wheel';
+const HONEY=()=>S.cfg.layout==='honey';
 const CARDS=()=>S.cfg.layout==='cards';
 
 // ---------- play history: a shared record of when each question was last asked ----------
@@ -257,22 +257,26 @@ const fromLineup=nt=>(FAM.lineup||[]).map(x=>{const f=x.id&&famP(x.id);return f?
 const NT=24,BR=188,BC=250,PRES={2:0,6:1,10:2,14:3,18:4,22:5},AGAIN=new Set([8,20]);
 const TILE=[];{let k=0;for(let i=0;i<NT;i++){const a=-Math.PI/2+i*2*Math.PI/NT,t=i===0?'start':i in PRES?'gift':AGAIN.has(i)?'again':'sq';
   TILE.push({x:BC+BR*Math.cos(a),y:BC+BR*Math.sin(a),t,cat:t==='gift'?PRES[i]:t==='sq'?(k++)%6:null,ang:a})}}
-// ---------- wheel board (like Trivial Pursuit) ----------
-const N={},A={};
-function addN(id,x,y,t,cat,ang){N[id]={id,x,y,t,cat,ang};A[id]=A[id]||[]}
-function link(a,b){A[a].push(b);A[b].push(a)}
-for(let i=0;i<36;i++){const a=-Math.PI/2+i*2*Math.PI/36,k=Math.floor(i/6),j=i%6;addN('r'+i,BC+212*Math.cos(a),BC+212*Math.sin(a),j===0?'gift':j===3?'again':'sq',j===0?k:(k+j)%6,a)}
-for(let i=0;i<36;i++)link('r'+i,'r'+((i+1)%36));
-addN('h',BC,BC,'hub',null,null);
-const RAD=[168,130,92,56];
-for(let k=0;k<6;k++){const a=-Math.PI/2+k*6*2*Math.PI/36;
-  RAD.forEach((r,j)=>addN('s'+k+'_'+j,BC+r*Math.cos(a),BC+r*Math.sin(a),'sq',(k+j+1)%6,a));
-  link('r'+(k*6),'s'+k+'_0');for(let j=0;j<3;j++)link('s'+k+'_'+j,'s'+k+'_'+(j+1));link('s'+k+'_3','h')}
+// ---------- honeycomb board ----------
+// 61 hexagons: rings 1–4 round the centre. Tiles are keyed 'q,r' (axial coordinates) and each sixth of the board is
+// the one before with its topics moved on by one (HF, chosen so that no two neighbours share a topic). Presents or stars are
+// in the corners, teams start halfway along the sides, and the inner corners are roll again.
+const HUB='0,0',HS=30.5,HD=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]],HF={"4.0":0,"1.0":5,"2.1":4,"3.0":3,"3.1":2,"3.2":1,"4.1":1,"4.3":0},N={},HOMES=[];
+const hexAt=(id,d)=>{const[q,r]=id.split(',').map(Number);return(q+HD[d][0])+','+(r+HD[d][1])};
+{const put=(q,r,t,cat)=>{N[q+','+r]={id:q+','+r,x:BC+HS*Math.sqrt(3)*(q+r/2),y:BC+HS*1.5*r,t,cat}};put(0,0,'hub',null);
+  for(let k=1;k<=4;k++){let q=0,r=-k;for(let e=0;e<6;e++)for(let i=0;i<k;i++){
+    const t=k===4&&i===0?'gift':k===4&&i===2?'start':k===2&&i===0?'again':'sq';if(t==='start')HOMES.push(q+','+r);
+    put(q,r,t,t==='gift'||t==='sq'?(e+HF[k+'.'+i])%6:null);q+=HD[e][0];r+=HD[e][1]}}}
+const SPREAD={2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,3,4],6:[0,1,2,3,4,5]}; // which starting places to use, spread out evenly
+// Where a roll of n can end: straight on in any direction; at the edge, turn any way but straight back. With all
+// their presents or stars, a team can also stop at the centre on the way past.
 function targets(start,n,canHub){const out=new Set();
-  (function go(node,prev,left){if(node==='h'&&canHub&&left<n)out.add('h');if(left===0){out.add(node);return}
-    for(const nb of A[node])if(nb!==prev)go(nb,node,left-1)})(start,null,n);
-  return [...out]}
-const tileAt=p=>WHEEL()?N[p]:TILE[p];
+  const go=(id,d,left)=>{if(id===HUB&&canHub)out.add(HUB);if(left===0){out.add(id);return}
+    if(N[hexAt(id,d)])return go(hexAt(id,d),d,left-1);
+    for(let e=0;e<6;e++)if(e!==d&&e!==(d+3)%6&&N[hexAt(id,e)])go(hexAt(id,e),e,left-1)};
+  for(let d=0;d<6;d++)if(N[hexAt(start,d)])go(hexAt(start,d),d,n-1);
+  out.delete(start);return[...out]}
+const tileAt=p=>HONEY()?N[p]:TILE[p];
 const allIn=k=>S.wd[k].length>=S.cfg.goal;
 
 // ---------- drawing ----------
@@ -285,17 +289,22 @@ function drawTile(x,y,sz,t){const r=sz*.22;let s='';
     :'<circle cx="'+x+'" cy="'+y+'" r="'+sz*.6+'" fill="'+c+'" stroke="#222" stroke-width="3"/><text x="'+x+'" y="'+(y+sz*.2)+'" font-size="'+sz*.6+'" text-anchor="middle" fill="#fff">★</text>';
   return '<rect x="'+(x-sz/2)+'" y="'+(y-sz/2)+'" width="'+sz+'" height="'+sz+'" rx="'+r+'" fill="'+c+'"/><text x="'+x+'" y="'+(y+sz*.16)+'" font-size="'+sz*.45+'" text-anchor="middle">'+CI[t.cat]+'</text>';
 }
+const hexPts=(x,y,r)=>[0,1,2,3,4,5].map(i=>(x+r*Math.cos(Math.PI/6+i*Math.PI/3)).toFixed(1)+','+(y+r*Math.sin(Math.PI/6+i*Math.PI/3)).toFixed(1)).join(' ');
+function drawHex(n){const{x,y}=n,txt=(dy,sz,t,f,b)=>'<text x="'+x+'" y="'+(y+dy)+'" font-size="'+sz+'" text-anchor="middle"'+(b?' font-weight="700"':'')+' fill="'+f+'">'+t+'</text>',hex=(r,f,st,w)=>'<polygon points="'+hexPts(x,y,r)+'" fill="'+f+'" stroke="'+st+'" stroke-width="'+w+'" stroke-linejoin="round"/>';
+  if(n.t==='hub')return hex(28,X()?'#ffd54a':'#1d2b4f','#d3a94a',4)+txt(4,22,X()?'⭐':'🏆','#fff')+txt(18,9,'CENTRE',X()?'#5a3d00':'#f3d588',1);
+  if(n.t==='start'){const k=(S.home||[]).indexOf(n.id),c=k<0?'#8a8a8a':S.sides[k].c;return hex(27.5,'#fff',c,3.5)+txt(1,11,'START',c,1)+txt(13,8.5,'any topic','#555',1)}
+  if(n.t==='again')return hex(28,'#fff','#8a8a8a',2)+txt(5,20,'🎲','#333')+txt(17,8.5,'AGAIN','#555',1);
+  const c=C[n.cat].c;return n.t==='gift'?hex(27,c,'#f2b705',5.5)+(X()?txt(9,25,'🎁','#fff'):txt(11,31,'★','#ffe27a')):hex(28.5,c,'#fff',1.5)+txt(7.5,21,CI[n.cat],'#fff')}
 const badge=(p,x,y,r)=>'<circle cx="'+x+'" cy="'+(y+3)+'" r="'+r+'" fill="#0005"/><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+p.c+'" stroke="#fff" stroke-width="'+(r>18?4:3)+'"/>'+
   (X()?'<text x="'+x+'" y="'+(y+r*.38)+'" font-size="'+r*1.1+'" text-anchor="middle">'+p.e+'</text>':'<text x="'+x+'" y="'+(y+r*.36)+'" font-size="'+r*1.05+'" font-weight="700" text-anchor="middle" fill="#fff">'+esc(ini(p.n))+'</text>');
 function drawBoard(){
-  const sd=me(),wheel=WHEEL();
-  let s='<svg class="board" viewBox="0 0 500 500" role="img" aria-label="Game board"><circle cx="250" cy="250" r="249" fill="'+(X()?'#eef5fb':'#f3ede2')+'"/>';
-  if(wheel){
-    for(let k=0;k<6;k++){const a=N['r'+k*6];s+='<line x1="250" y1="250" x2="'+a.x+'" y2="'+a.y+'" stroke="'+(X()?'#d6e4f0':'#ddd2bf')+'" stroke-width="34" stroke-linecap="round"/>'}
-    s+='<circle cx="250" cy="250" r="212" fill="none" stroke="'+(X()?'#d6e4f0':'#ddd2bf')+'" stroke-width="40"/>';
-    Object.values(N).forEach(n=>{s+='<g data-id="'+n.id+'">'+drawTile(n.x,n.y,n.t==='hub'?34:n.t==='gift'?34:30,n)+'</g>'});
-    if(S.phase==='move')S.tg.forEach(id=>{const n=N[id],r=n.t==='hub'?42:26;
-      s+='<g data-id="'+id+'" class="tg"><circle class="dest" cx="'+n.x+'" cy="'+n.y+'" r="'+r+'" fill="'+sd.c+'33" stroke="'+sd.c+'" stroke-width="5"/><circle cx="'+n.x+'" cy="'+n.y+'" r="'+(r+4)+'" fill="transparent"/></g>'});
+  const sd=me(),honey=HONEY();
+  let s='<svg class="board" viewBox="'+(honey?'0 22 500 456':'0 0 500 500')+'" role="img" aria-label="Game board">'+(honey?'<rect y="22" width="500" height="456" rx="30"':'<circle cx="250" cy="250" r="249"')+' fill="'+(X()?'#eef5fb':'#f3ede2')+'"/>';
+  if(honey){
+    const far=n=>S.phase==='move'&&!S.tg.includes(n.id)&&n.id!==S.pos[S.turn]; // fade what this roll can't reach
+    Object.values(N).forEach(n=>{s+=far(n)?'<g opacity=".28">'+drawHex(n)+'</g>':drawHex(n)});
+    if(S.phase==='move')S.tg.forEach(id=>{const n=N[id];
+      s+='<g data-id="'+id+'" class="tg"><polygon class="dest" points="'+hexPts(n.x,n.y,27)+'" fill="none" stroke="'+sd.c+'" stroke-width="6" stroke-linejoin="round"/><polygon points="'+hexPts(n.x,n.y,30)+'" fill="transparent"/></g>'});
   }else{
     s+='<circle cx="250" cy="250" r="'+BR+'" fill="none" stroke="'+(X()?'#d6e4f0':'#ddd2bf')+'" stroke-width="58"/>';
     const path=new Set();let dest=-1;
@@ -309,28 +318,25 @@ function drawBoard(){
      '<text x="250" y="305" font-size="28" font-weight="700" text-anchor="middle" fill="'+sd.c+'">'+esc(sd.n)+'</text><text x="250" y="333" font-size="18" text-anchor="middle" fill="#333">'+what+'</text>';
   }
   // pieces: current team big with an arrow, others small and moved aside
-  const at={};S.sides.forEach((x,k)=>{(at[S.pos[k]]=at[S.pos[k]]||[]).push(k)});const cur=[],live=S.phase!=='won',big=wheel?20:24;
-  Object.entries(at).forEach(([p,ks])=>{const t=tileAt(wheel?p:+p),hasCur=live&&ks.includes(S.turn),oth=ks.filter(k=>!(live&&k===S.turn));
+  const at={};S.sides.forEach((x,k)=>{(at[S.pos[k]]=at[S.pos[k]]||[]).push(k)});const cur=[],live=S.phase!=='won',big=honey?17:24;
+  Object.entries(at).forEach(([p,ks])=>{const t=tileAt(honey?p:+p),hasCur=live&&ks.includes(S.turn),oth=ks.filter(k=>!(live&&k===S.turn));
     if(hasCur)cur.push([t.x,t.y]);
     oth.forEach((k,j)=>{const n=oth.length,solo=n===1&&!hasCur;let x=t.x,y=t.y;
-      if(!solo){if(!wheel){const off=(j-(n-1)/2)*30;x=BC+(BR+32)*Math.cos(t.ang)-Math.sin(t.ang)*off;y=BC+(BR+32)*Math.sin(t.ang)+Math.cos(t.ang)*off}
-        else{const a=j/n*2*Math.PI+Math.PI/4,rr=t.t==='hub'?44:24;x=t.x+rr*Math.cos(a);y=t.y+rr*Math.sin(a)}}
-      s+='<g pointer-events="none">'+badge(S.sides[k],x,y,wheel?13:15)+'</g>'})});
+      if(!solo){if(!honey){const off=(j-(n-1)/2)*30;x=BC+(BR+32)*Math.cos(t.ang)-Math.sin(t.ang)*off;y=BC+(BR+32)*Math.sin(t.ang)+Math.cos(t.ang)*off}
+        else{const a=j/n*2*Math.PI+Math.PI/4,rr=hasCur?25:13;x=t.x+rr*Math.cos(a);y=t.y+rr*Math.sin(a)}}
+      s+='<g pointer-events="none">'+badge(S.sides[k],x,y,honey?(solo?16:10):15)+'</g>'})});
   cur.forEach(([x,y])=>{let L0=Math.hypot(250-x,250-y),nx=0,ny=-1;if(L0>1){nx=(250-x)/L0;ny=(250-y)/L0}else{nx=0;ny=-1}
     const tx=x+nx*(big+6),ty=y+ny*(big+6),bx=x+nx*(big+28),by=y+ny*(big+28),px=-ny*12,py=nx*12;
     s+='<g pointer-events="none">'+badge(sd,x,y,big)+'<path class="arrow" d="M'+tx+' '+ty+'L'+(bx+px)+' '+(by+py)+'L'+(bx-px)+' '+(by-py)+'Z" fill="#e01e2b" stroke="#fff" stroke-width="2.5"/></g>'});
   return s+'</svg><div class="legend">'+C.map((c,i)=>'<span><i style="background:'+c.c+'">'+CI[i]+'</i>'+c.n+'</span>').join('')+'<span><i style="background:'+(X()?'#ffd54a':'#333;color:#fff')+'">'+(X()?'🎁':'★')+'</i>Win a '+PRZ()+'</span></div>';
 }
-function pie(k){let s='<svg class="pie" viewBox="-12 -12 24 24">';for(let i=0;i<6;i++){const a=-Math.PI/2+i*Math.PI/3,b=a+Math.PI/3;
-  s+='<path d="M0 0L'+(10*Math.cos(a)).toFixed(2)+' '+(10*Math.sin(a)).toFixed(2)+'A10 10 0 0 1 '+(10*Math.cos(b)).toFixed(2)+' '+(10*Math.sin(b)).toFixed(2)+'Z" fill="'+(S.wd[k].includes(i)?C[i].c:'#e4ded4')+'" stroke="#fff" stroke-width=".8"/>'}
-  return s+'<circle r="10.6" fill="none" stroke="#555" stroke-width="1"/></svg>'}
 
 // ---------- players, teams and state ----------
 const TEAMS=[{n:'Reindeer',cn:'Red team',e:'🦌',c:'#c62828'},{n:'Snowmen',cn:'Blue team',e:'⛄',c:'#1f5fbf'},{n:'Elves',cn:'Green team',e:'🧝',c:'#1b7f3b'},{n:'Penguins',cn:'Purple team',e:'🐧',c:'#6b3fa0'},{n:'Santas',cn:'Orange team',e:'🎅',c:'#c2570c'},{n:'Polar bears',cn:'Teal team',e:'🐻‍❄️',c:'#0e7c7b'}];
 const SOLO=['🦌','⛄','🧝','🐧','🎅','🐻'];
 const ini=s=>((s||'').trim().charAt(0)||'?').toUpperCase();
 let S;
-function fresh(){const nt=FAM.nt||3;return{v:11,phase:'setup',players:[],teams:true,nt,cfg:{...DEF},sides:[],pos:[],wd:[],turn:0,die:1,tg:[],q:null,flash:''}}
+function fresh(){const nt=FAM.nt||3;return{v:12,phase:'setup',players:[],teams:true,nt,cfg:{...DEF},sides:[],pos:[],wd:[],turn:0,die:1,tg:[],q:null,flash:''}}
 const sx=()=>'s';
 const me=()=>S.sides[S.turn],nextSide=()=>S.sides[(S.turn+1)%S.sides.length];
 const tName=t=>t.cn;
@@ -386,16 +392,16 @@ function renderSetup(){clearDrag();
     '<p class="note" style="color:var(--red);margin:6px 0 0">'+esc(teamMsg)+'</p></div>'}
   const ql=leftIn(),qt=allQ().length;
   h+='<div class="pc" style="margin-top:12px"><b style="font-size:19px">Game settings</b>'+
-   '<div class="lab">Board</div>'+seg('layout',[['circle','⭕ Circle track (easiest)'],['wheel','Wheel, like Trivial Pursuit'],['cards','🃏 Real board: questions only']],'three')+
+   '<div class="lab">Board</div>'+seg('layout',[['circle','⭕ Circle track (easiest)'],['honey','⬡ Honeycomb: choose your way'],['cards','🃏 Real board: questions only']],'three')+
    '<div class="lab">Look</div>'+seg('style',[['xmas','🎄 Christmas'],['classic','Classic']],'two')+
-   '<div class="lab">'+(X()?'🎁 Presents':'Wedges')+' needed to win</div>'+seg('goal',[[2,'2 (quick)'],[3,'3'],[4,'4'],[6,'6 (long)']])+
+   '<div class="lab">'+(X()?'🎁 Presents':'★ Stars')+' needed to win</div>'+seg('goal',[[2,'2 (quick)'],[3,'3'],[4,'4'],[6,'6 (long)']])+
    '<div class="lab">'+(X()?'🎁':'★')+' Questions get harder as teams win '+PRZ()+'s</div>'+seg('ramp',[[0,'Off'],[1,'On']],'two')+
    '<p class="note" style="margin:4px 0 0">'+(cf.ramp?'Each '+PRZ()+' a team wins makes its questions about half a year harder, and the final question a little more.':'Everyone\'s questions stay at their own level all game.')+'</p>'+
    '<div class="lab">Questions for grown-ups and children 9+</div>'+seg('adultQ',[['mc','Multiple choice'],['open','Say the answer (harder)']],'two')+
    '<div class="lab">Questions for children 5–8</div>'+seg('bigQ',[['mc','Multiple choice'],['open','Say the answer']],'two')+
    '<div class="lab">Questions for children under 5</div>'+seg('kidQ',[['mc','Multiple choice'],['open','Say the answer']],'two')+
    '<p class="note">'+(cf.adultQ==='open'||cf.kidQ==='open'||cf.bigQ==='open'?'Say the answer: there are no options to choose from. Someone on another team taps Show answer, then Right or Wrong. ':'')+
-     (cf.layout==='cards'?'Real board: play on your own board with your own pieces and dice. On your turn, say whether it is a normal, '+PRZ()+' or final square, then tap its colour; the game counts '+PRZ()+'s for you.':cf.layout==='wheel'?'Wheel: roll, then tap one of the glowing squares to move there. Win a '+PRZ()+' of each colour you need, then get to the centre for the final question.':'Circle: pieces move round the track by themselves. Collect your '+PRZ()+'s, then answer a final question.')+'</p></div>'+
+     (cf.layout==='cards'?'Real board: play on your own board with your own pieces and dice. On your turn, say whether it is a normal, '+PRZ()+' or final square, then tap its colour; the game counts '+PRZ()+'s for you.':cf.layout==='honey'?'Honeycomb: roll, then tap a glowing hexagon to move there. You move in a straight line, and turn when you reach the edge. Win '+PRZ()+'s in the corners, then get to the centre for the final question.':'Circle: pieces move round the track by themselves. Collect your '+PRZ()+'s, then answer a final question.')+'</p></div>'+
    '<div class="pc"><b style="font-size:19px">Questions</b><p class="note" style="margin:6px 0 0">Each player gets questions from around their level, never-asked ones first, then the ones asked longest ago. Never asked yet: <b>'+ql+' of '+qt+'</b> questions.'+(SYNC==='shared'?(DB&&DB.http?' This record is kept on the computer running the game, so every device that opens it shares it.':' This record is saved with the game, so it works on any phone or laptop.'):SYNC==='device'?' This record is kept in this browser, on this device.':' The shared record could not be reached just now, so this device\'s own record is being used.')+'</p>'+
    '<button class="link" id="forget" style="margin-top:4px">Start the questions again from the beginning</button></div>'+
    '<p class="note" id="err" style="color:var(--red)"></p><button class="btn" id="go">Start the game</button>';
@@ -456,7 +462,7 @@ function start(){clearDrag();
   S.sides=TEAMS.slice(0,S.nt).map((t,k)=>{const m=S.players.map((p,i)=>p.team===k?i:-1).filter(i=>i>=0);return{n:m.length===1?S.players[m[0]].n:t.cn,e:t.e,c:t.c,m}}).filter(s=>s.m.length);
   if(S.sides.length<2){$('err').textContent='You need at least two teams with players in them.';return}
   FAM.lineup=S.players.map(p=>({id:p.fid,team:p.team}));FAM.nt=S.nt;saveFamily();
-  S.pos=S.sides.map(()=>WHEEL()?'h':0);S.wd=S.sides.map(()=>[]);S.had={};S.turn=0;S.phase=CARDS()?'cards':'roll';S.q=null;S.die=1;S.flash='';S.tg=[];S.dest=null;
+  S.home=HONEY()?SPREAD[S.sides.length].map(i=>HOMES[i]):[];S.pos=S.sides.map((_,k)=>HONEY()?S.home[k]:0);S.wd=S.sides.map(()=>[]);S.had={};S.turn=0;S.phase=CARDS()?'cards':'roll';S.q=null;S.die=1;S.flash='';S.tg=[];S.dest=null;
   render();window.scrollTo({top:0})}
 
 // ---------- game actions ----------
@@ -465,7 +471,7 @@ function roll(){if(S.phase!=='roll'||busy)return;busy=true;S.flash='';S.die=1+rn
   const d=document.querySelector('.dice');let n=0;d.classList.remove('go');d.classList.add('spin');
   const tick=setInterval(()=>{d.innerHTML=face(1+rnd(6));if(++n>=7){clearInterval(tick);d.innerHTML=face(S.die);setTimeout(afterRoll,300)}},80)}
 function afterRoll(){
-  if(WHEEL()){busy=false;S.tg=targets(S.pos[S.turn],S.die,allIn(S.turn));S.phase='move';render();return}
+  if(HONEY()){busy=false;S.tg=targets(S.pos[S.turn],S.die,allIn(S.turn));S.phase='move';render();return}
   S.phase='moving';S.left=S.die;S.dest=(S.pos[S.turn]+S.die)%NT;render();setTimeout(step,900)}
 function step(){S.pos[S.turn]=(S.pos[S.turn]+1)%NT;S.left--;render();if(S.left>0)setTimeout(step,380);else setTimeout(()=>{S.dest=null;land()},600)}
 function move(id){if(S.phase!=='move'||!S.tg.includes(id))return;S.pos[S.turn]=id;S.tg=[];land()}
@@ -498,22 +504,22 @@ function judge(ok){const q=S.q;q.done=true;q.ok=ok;q.shown=true;
     if(q.hq&&!S.wd[S.turn].includes(q.cat)){S.wd[S.turn].push(q.cat);q.note=(X()?'🎁 ':'')+me().n+' win'+sx()+' the '+C[q.cat].n+' '+PRZ()+' ('+S.wd[S.turn].length+' of '+S.cfg.goal+'). Roll again.'}
     else q.note=me().n+' roll'+sx()+' again.'}
   else if(ok){if(q.final){S.phase='won';render();return}
-    if(q.hq&&!S.wd[S.turn].includes(q.cat)){S.wd[S.turn].push(q.cat);q.note=(X()?'🎁 ':'')+me().n+' win'+sx()+' the '+C[q.cat].n+' '+PRZ()+'!'+(allIn(S.turn)?(WHEEL()?' Now head for the centre!':' That\'s all '+S.cfg.goal+'! Now for the final question.'):'')}
+    if(q.hq&&!S.wd[S.turn].includes(q.cat)){S.wd[S.turn].push(q.cat);q.note=(X()?'🎁 ':'')+me().n+' win'+sx()+' the '+C[q.cat].n+' '+PRZ()+'!'+(allIn(S.turn)?(HONEY()?' Now head for the centre!':' That\'s all '+S.cfg.goal+'! Now for the final question.'):'')}
     else q.note=me().n+' roll'+sx()+' again.';}
   else{q.note='Over to '+nextSide().n+'.';}
   S.phase='res';render()}
 function cont(){const q=S.q;if(!q.ok)S.turn=(S.turn+1)%S.sides.length;S.q=null;
-  S.flash=q.ok?'Correct! Roll again':'';S.phase=CARDS()?'cards':!WHEEL()&&allIn(S.turn)?'pick':'roll';render();window.scrollTo({top:0,behavior:'smooth'})}
+  S.flash=q.ok?'Correct! Roll again':'';S.phase=CARDS()?'cards':!HONEY()&&allIn(S.turn)?'pick':'roll';render();window.scrollTo({top:0,behavior:'smooth'})}
 
 // ---------- real board: questions only ----------
 function renderCards(pn,sd){
   pn.innerHTML='<div class="lab" style="margin-top:0">Whose turn? (tap to change)</div><div class="who-pick">'+S.sides.map((s,k)=>'<button data-k="'+k+'" class="'+(k===S.turn?'on':'')+'" style="'+(k===S.turn?'background:'+s.c+';border-color:'+s.c+';color:#fff':'')+'">'+(X()?s.e+' ':'')+esc(s.n)+'</button>').join('')+'</div>'+
    '<div class="turn" style="margin-top:14px">'+mascot(sd,60)+'<span>'+esc(sd.n)+"'s turn</span></div>"+
    '<p class="tap" style="text-align:left">Roll and move on your real board. What kind of square did you land on?</p>'+
-   '<div class="seg three">'+[['sq','Normal square'],['hq',(X()?'🎁 Present':'★ Wedge')+' square'],['final','🏆 Final question']].map(([v,t])=>'<button data-sq="'+v+'" class="'+((S.sq||'sq')===v?'on':'')+'">'+t+'</button>').join('')+'</div>'+
+   '<div class="seg three">'+[['sq','Normal square'],['hq',(X()?'🎁 Present':'★ Star')+' square'],['final','🏆 Final question']].map(([v,t])=>'<button data-sq="'+v+'" class="'+((S.sq||'sq')===v?'on':'')+'">'+t+'</button>').join('')+'</div>'+
    '<p class="tap" style="text-align:left;margin-top:12px">Then tap its colour:</p>'+
    '<div class="cats big-cats">'+C.map((c,i)=>'<button class="cat" data-c="'+i+'" style="background:'+c.c+'">'+CI[i]+' '+c.n+(S.sq==='hq'&&S.wd[S.turn].includes(i)?' ✓':'')+'</button>').join('')+'</div>'+
-   '<p class="note">'+(X()?'🎁 Presents':'Wedges')+' won so far: '+S.sides.map((s,k)=>esc(s.n)+' '+S.wd[k].length+' of '+S.cfg.goal).join(' · ')+
+   '<p class="note">'+(X()?'🎁 Presents':'★ Stars')+' won so far: '+S.sides.map((s,k)=>esc(s.n)+' '+S.wd[k].length+' of '+S.cfg.goal).join(' · ')+
    '. A right answer on a '+PRZ()+' square counts it'+(S.cfg.ramp?', and makes that team\'s questions a little harder':'')+'.</p>';
   pn.querySelectorAll('.who-pick button').forEach(b=>b.onclick=()=>{S.turn=+b.dataset.k;render()});
   pn.querySelectorAll('[data-sq]').forEach(b=>b.onclick=()=>{S.sq=b.dataset.sq;render()});
@@ -522,32 +528,31 @@ function renderCards(pn,sd){
 const DOTS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const face=n=>[...Array(9)].map((_,i)=>'<i class="'+(DOTS[n].includes(i)?'d':'')+'"></i>').join('');
 const mascot=(s,sz)=>'<span class="mas" style="background:'+s.c+(sz?';width:'+sz+'px;height:'+sz+'px;font-size:'+sz*.6+'px':'')+';color:#fff;font-weight:700">'+(X()?s.e:esc(ini(s.n)))+'</span>';
-function rulesHTML(){if(CARDS())return '<summary>How to play</summary><ol><li>Play on your own board with your own pieces and dice.</li><li>On your turn, check the right team is picked, then tap the colour of the square you landed on.</li><li>If it is a '+PRZ()+' square or the final question, tap that first, so the game can count '+PRZ()+'s'+(S.cfg.ramp?' and make that team\'s questions harder':'')+'.</li><li>Answer the question. Right: roll again. Wrong: the game moves on to the next team for you.</li><li>Each question names the player it is for. To give it to someone else on the team, tap their name: they get a question at their own level. Under 9s answer on their own.</li></ol>';const w=WHEEL(),P=PRZ();return '<summary>How to play</summary><ol><li>Tap the dice. '+(w?'Then tap one of the glowing squares to move your piece there.':'Your piece moves round the track by itself.')+'</li>'+
-  '<li>The colour and picture on the square you land on is the topic of your question. Right answer: roll again. Wrong answer: next '+(S.teams?'team':'player')+'\'s go.</li>'+
-  '<li>Land on a '+(X()?'🎁':'★')+' square and answer right to win that '+P+'.</li>'+
+function rulesHTML(){if(CARDS())return '<summary>How to play</summary><ol><li>Play on your own board with your own pieces and dice.</li><li>On your turn, check the right team is picked, then tap the colour of the square you landed on.</li><li>If it is a '+PRZ()+' square or the final question, tap that first, so the game can count '+PRZ()+'s'+(S.cfg.ramp?' and make that team\'s questions harder':'')+'.</li><li>Answer the question. Right: roll again. Wrong: the game moves on to the next team for you.</li><li>Each question names the player it is for. To give it to someone else on the team, tap their name: they get a question at their own level. Under 9s answer on their own.</li></ol>';const w=HONEY(),P=PRZ(),sq=w?'hexagon':'square';return '<summary>How to play</summary><ol><li>Tap the dice. '+(w?'Then tap a glowing hexagon to move your piece there. You go in a straight line, any way you like, and turn when you reach the edge.':'Your piece moves round the track by itself.')+'</li>'+
+  '<li>The colour and picture on the '+sq+' you land on is the topic of your question. Right answer: roll again. Wrong answer: next '+(S.teams?'team':'player')+'\'s go.</li>'+
+  '<li>Land on a '+(X()?'🎁':'★')+' '+sq+' and answer right to win that '+P+'.</li>'+
   '<li>'+(w?'Win '+S.cfg.goal+' different '+P+'s, then land on the centre. Everyone else picks the topic for your final question.':'Win '+S.cfg.goal+' different '+P+'s, then answer one final question (everyone else picks the topic) to win.')+'</li>'+
-  '<li>🎲 squares: roll again. '+(w?'The centre before you have all your '+P+'s':'⭐ Start')+': pick any topic. Questions with a yellow 🧸 banner are for the little ones only.</li></ol>'}
+  '<li>🎲 '+sq+'s: roll again. '+(w?'Start, or the centre before you have all your '+P+'s':'⭐ Start')+': pick any topic. Questions with a yellow 🧸 banner are for the little ones only.</li></ol>'}
 function render(){
   if(S.phase==='setup'){renderSetup();return}
   applyStyle();$('setup').hidden=true;$('game').hidden=false;$('rules').innerHTML=rulesHTML();
   $('score').innerHTML=S.sides.map((s,k)=>{const now=k===S.turn&&S.phase!=='won';return '<div class="sp'+(now?' now':'')+'" style="'+(now?'border-color:'+s.c:'')+'">'+mascot(s)+'<div style="min-width:0;flex:1"><b style="color:'+s.c+'">'+esc(s.n)+'</b>'+
     (s.m.length>1?'<small>'+esc(s.m.map(i=>S.players[i].n).join(', '))+'</small>':'')+
-    (X()?'<div class="gifts">'+C.map((c,i)=>S.wd[k].includes(i)?'<span class="gift got" style="background:'+c.c+'">'+CI[i]+'</span>':'').join('')+[...Array(Math.max(0,S.cfg.goal-S.wd[k].length))].map(()=>'<span class="gift">🎁</span>').join('')+'</div>'
-      :'<div class="gifts">'+pie(k)+'<em>'+S.wd[k].length+' of '+S.cfg.goal+'</em></div>')+'</div></div>'}).join('');
+    '<div class="gifts">'+C.map((c,i)=>S.wd[k].includes(i)?'<span class="gift got" style="background:'+c.c+'">'+CI[i]+'</span>':'').join('')+[...Array(Math.max(0,S.cfg.goal-S.wd[k].length))].map(()=>'<span class="gift">'+(X()?'🎁':'★')+'</span>').join('')+'</div></div></div>'}).join('');
   $('svgwrap').hidden=CARDS();$('score').style.display=CARDS()?'none':'';$('game').classList.toggle('cardmode',CARDS());if(!CARDS())$('svgwrap').innerHTML=drawBoard();
   const sd=me(),pn=$('panel');pn.className='';
   if(CARDS()&&S.phase==='cards'){renderCards(pn,sd);return}
   const stepOn=S.phase==='roll'?0:S.phase==='moving'||S.phase==='move'?1:2;
-  const steps='<div class="steps">'+['1. Roll 🎲',WHEEL()?'2. Pick a square 👆':'2. Move ➜','3. Answer ❓'].map((t,i)=>'<span class="'+(i===stepOn&&S.phase!=='won'?'on':'')+'">'+t+'</span>').join('')+'</div>';
+  const steps='<div class="steps">'+['1. Roll 🎲',HONEY()?'2. Pick a hexagon 👆':'2. Move ➜','3. Answer ❓'].map((t,i)=>'<span class="'+(i===stepOn&&S.phase!=='won'?'on':'')+'">'+t+'</span>').join('')+'</div>';
   const turn='<div class="turn">'+mascot(sd,60)+'<span>'+esc(sd.n)+(S.phase==='won'?' win'+sx()+'!':"'s turn")+'</span></div>';
   if(S.phase==='roll'||S.phase==='moving'||S.phase==='move'){
     pn.innerHTML=steps+turn+(S.flash?'<div class="flash">'+esc(S.flash)+'</div>':'')+
       '<button class="dice'+(S.phase==='roll'?' go':'')+'" aria-label="Roll the dice"'+(S.phase==='roll'?'':' disabled')+'>'+face(S.die)+'</button>'+
-      '<p class="tap">'+(S.phase==='roll'?'👆 Tap the dice to roll!':S.phase==='move'?'You rolled '+S.die+'. Tap a <b>glowing square</b> on the board to move there.':'Moving '+S.die+' square'+(S.die>1?'s':'')+'…')+'</p>';
+      '<p class="tap">'+(S.phase==='roll'?'👆 Tap the dice to roll!':S.phase==='move'?'You rolled '+S.die+'. Tap a <b>glowing hexagon</b> on the board to move there.':'Moving '+S.die+' square'+(S.die>1?'s':'')+'…')+'</p>';
     pn.querySelector('.dice').onclick=roll}
   else if(S.phase==='choose'||S.phase==='pick'){
     pn.innerHTML=steps+turn+'<div class="flash"></div><div class="cats">'+C.map((c,i)=>'<button class="cat" data-c="'+i+'" style="background:'+c.c+'">'+CI[i]+' '+c.n+'</button>').join('')+'</div>';
-    pn.querySelector('.flash').textContent=S.phase==='pick'?(X()?'🎁 ':'')+sd.n+' has all '+S.cfg.goal+' '+PRZ()+'s! Everyone else: pick the topic for the final question.':(WHEEL()?'You\'re in the centre':'⭐ You landed on Start')+': pick any topic!';
+    pn.querySelector('.flash').textContent=S.phase==='pick'?(X()?'🎁 ':'')+sd.n+' has all '+S.cfg.goal+' '+PRZ()+'s! Everyone else: pick the topic for the final question.':(S.pos[S.turn]===HUB?'You\'re in the centre':'⭐ You landed on Start')+': pick any topic!';
     pn.querySelectorAll('.cat').forEach(b=>b.onclick=()=>ask(+b.dataset.c,false,S.phase==='pick'))}
   else if(S.phase==='q'||S.phase==='res'){
     const q=S.q,c=C[q.cat],reveal=q.done||(q.open&&q.shown);if(q.little)pn.className='big';
@@ -601,7 +606,7 @@ $('back').onclick=()=>{lvPanel(false);busy=false;S.phase='setup';S.q=null;render
 window.__game=()=>S;
 const boot=d=>{if(d&&d.v===9&&d.players&&d.cfg){d.players.forEach(p=>{if(p.lv==null)p.lv=p.kid?0:1});d.cfg.bigQ=d.cfg.bigQ||'mc';d.v=10}
   if(d&&d.v===10&&d.players&&d.cfg){d.cfg.tries=1;d.v=11}
-  S=(d&&d.v===11&&d.players&&d.cfg)?d:fresh();
+  S=(d&&d.v===12&&d.players&&d.cfg)?d:fresh();
   if(!FAM.people.length)VIEW='family';
   if(S.phase==='moving'){S.dest=null;render();land();return}render()};
 const go=()=>window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
