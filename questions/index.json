@@ -1,5 +1,5 @@
 {
- "about": "Question bank for Family Trivia, one file per topic. Each question: q = the question, a = the right answer, wrong = three wrong answers, age = how hard it is (3-17: the youngest age at which most children could answer it, multiple choice; 18: most adults know it; 19: hard for adults; 20: very hard, quiz-night level; 21: expert, keen quiz players; 22: specialist, enthusiasts of the subject), fact = optional extra line shown afterwards, pic = optional picture (e:emoji plain, s:emoji shadow, z:emoji close-up, f:flag code), tags = subjects. Changing a question's wording or pic resets its play history. Run npm run check after editing.",
+ "about": "Question bank for Family Trivia, one file per topic. Each question: q = the question, a = the right answer, wrong = three wrong answers, age = how hard it is (3-17: the youngest age at which most children could answer it, multiple choice; 18: most adults know it; 19: hard for adults; 20: very hard, quiz-night level; 21: expert, keen quiz players; 22: specialist, enthusiasts of the subject), fact = optional extra line shown afterwards, pic = optional picture (e:emoji plain, s:emoji shadow, z:emoji close-up, f:flag code), tags = subjects. id = permanent, never change it: play history and translations use it. languages = translation files, {ui, questions by id}. Run npm run check after editing.",
  "topics": [
   {
    "name": "World & Places",
@@ -24,6 +24,13 @@
   {
    "name": "Sport & Games",
    "file": "sport-games.json"
+  }
+ ],
+ "languages": [
+  {
+   "code": "pl",
+   "name": "Polski",
+   "file": "pl.json"
   }
  ]
 }
